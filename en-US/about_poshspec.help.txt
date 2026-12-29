@@ -22,8 +22,8 @@ OPERATORS
     a failure.
 
 LINUX
-    File, Folder, Http, RunningProcess, TcpPort and Volume work on Linux. The other keywords fail there, also with
-    -NotExist.
+    File, Folder, Http, Ping, RunningProcess, TcpPort and Volume work on Linux. The other keywords fail there, also
+    with -NotExist.
 
 ASSERTIONS
     These work in any It block, with an object from the pipeline: Should-BePresent, Should-BeAbsent,

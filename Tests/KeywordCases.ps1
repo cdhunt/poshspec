@@ -132,6 +132,11 @@
         Pass = { SecurityOption 'Accounts: Guest account status' -Be Disabled }; Name = "SecurityOption 'Accounts: Guest account status' should be 'Disabled'"
         Fail = { SecurityOption 'Accounts: Guest account status' -Be Enabled }
     }
+    @{ Keyword = 'Ping'; Platform = 'Any'; Command = 'Test-Connection'; Filter = { $TargetName -eq 'a.test' -and $Count -eq 1 }
+        Output = { [PSCustomObject]@{ Status = 'Success'; Address = '10.0.0.1'; Latency = 5 } }
+        Pass = { Ping a.test }; Name = "Ping property 'PingSucceeded' for 'a.test' should be `$True"
+        Fail = { Ping a.test Latency -BeLessThan 5 }
+    }
     @{ Keyword = 'RunningProcess'; Platform = 'Any'; Command = 'Get-Process'; Filter = { $Name -eq 'sshd' }
         Output = { [PSCustomObject]@{ WorkingSet64 = 5 } }
         Pass = { RunningProcess sshd WorkingSet64 -BeLessThan 9 }; Name = "RunningProcess property 'WorkingSet64' for 'sshd' should be less than '9'"

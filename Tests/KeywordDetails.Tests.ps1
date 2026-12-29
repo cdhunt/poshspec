@@ -97,6 +97,42 @@ Describe 'TcpPort ping' -Skip:(-not $IsWindows) {
     }
 }
 
+Describe 'Ping' {
+    It 'fails every test that needs an answer when there is none' {
+        $tests = Invoke-Spec {
+            Describe d {
+                BeforeAll { Mock Test-Connection -ModuleName poshspec { [PSCustomObject]@{ Status = 'TimedOut'; Latency = 0; Address = $null } } }
+                Ping a.test
+                Ping a.test PingSucceeded
+                Ping a.test Latency
+                Ping a.test Latency -BeLessThan 50
+                Ping a.test Address -NotBe x
+                Ping a.test -Be $false
+                Ping a.test Status -Be TimedOut
+            }
+        }
+        $tests.Result -join ',' | Should-Be 'Failed,Failed,Failed,Failed,Failed,Passed,Passed'
+    }
+
+    It 'tries IPv4 when the first address of a name does not answer' {
+        (Invoke-Spec {
+            Describe d {
+                BeforeAll {
+                    Mock Test-Connection -ModuleName poshspec { [PSCustomObject]@{ Status = 'TimedOut' } }
+                    Mock Test-Connection -ModuleName poshspec -ParameterFilter { $IPv4 } { [PSCustomObject]@{ Status = 'Success' } }
+                }
+                Ping a.test
+            }
+        }).Result | Should-Be 'Passed'
+    }
+
+    It 'fails for a name that cannot be resolved, also when no answer is expected' {
+        $test = Invoke-Spec { Describe d { Ping poshspec-none.invalid PingSucceeded -Be $false } }
+        $test.Result | Should-Be 'Failed'
+        "$($test.ErrorRecord)" | Should-MatchString 'poshspec-none\.invalid'
+    }
+}
+
 Describe 'Linux' -Skip:$IsWindows {
     It 'finds a port that only listens on IPv4' {
         $listener = [System.Net.Sockets.TcpListener]::new([ipaddress]::Loopback, 0)

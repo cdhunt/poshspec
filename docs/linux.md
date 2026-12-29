@@ -6,6 +6,7 @@ PowerShell has fewer commands on Linux, so only some keywords work there:
 |---|---|---|
 | [File](keywords/File.md), [Folder](keywords/Folder.md) | `Get-Item`, `Get-Content` | None. They can also test `UnixMode`, `User` and `Group`. |
 | [Http](keywords/Http.md) | `Invoke-WebRequest` | None |
+| [Ping](keywords/Ping.md) | `Test-Connection` | Without root, needs the `ping` tool |
 | [RunningProcess](keywords/RunningProcess.md) | `Get-Process` | None |
 | [TcpPort](keywords/TcpPort.md) | `Test-Connection` | Only some properties |
 | [Volume](keywords/Volume.md) | `Get-PSDrive` | Only `/` and the temporary folder, and only the size and free space |

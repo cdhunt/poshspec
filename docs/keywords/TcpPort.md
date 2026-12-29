@@ -42,7 +42,7 @@ TcpPort localhost 80 PingSucceeded -Be $true
 ## Notes
 
 - On Linux, only `TcpTestSucceeded`, `PingSucceeded`, `ComputerName`, `RemoteAddress` and `RemotePort` are available. Without root, `PingSucceeded` needs the `ping` tool.
-- `PingSucceeded` and `PingReplyDetails` test the computer, not the port.
+- `PingSucceeded` and `PingReplyDetails` test the computer, not the port. To test only that, use [Ping](Ping.md).
 
 ## Properties
 

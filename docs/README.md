@@ -35,6 +35,7 @@ Doesn't PowerShell DSC, or your deployment tool, already make sure of this? Yes,
 | [LocalGroup](keywords/LocalGroup.md) | Local group | Windows |
 | [LocalUser](keywords/LocalUser.md) | Local user | Windows |
 | [Package](keywords/Package.md) | Installed program, by name | Windows |
+| [Ping](keywords/Ping.md) | Answer to a ping | Windows, Linux |
 | [Registry](keywords/Registry.md) | Registry key or value | Windows |
 | [RunningProcess](keywords/RunningProcess.md) | Running process | Windows, Linux |
 | [SecurityOption](keywords/SecurityOption.md) | Security option in the local policy | Windows, as Administrator |

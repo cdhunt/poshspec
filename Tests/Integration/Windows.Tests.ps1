@@ -41,6 +41,9 @@ Describe 'Network' {
     Http http://localhost StatusCode -Be 200
     Http http://localhost RawContent -Match 'Server: Microsoft-IIS'
     Http http://localhost/poshspec-none StatusCode -Be 404
+    Ping localhost
+    Ping localhost Latency -BeLessThan 1000
+    Ping 192.0.2.1 PingSucceeded -Be $false
     TcpPort localhost 80 TcpTestSucceeded -Be $true
     TcpPort localhost 80 PingSucceeded -Be $true
     TcpPort localhost 1 TcpTestSucceeded -Be $false

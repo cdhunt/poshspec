@@ -22,6 +22,9 @@ Describe 'Linux' {
     Http http://localhost:8080 Content -Match '<h1>poshspec</h1>'
     Http http://localhost:8080/none StatusCode -Be 404
 
+    Ping localhost
+    Ping localhost Latency -BeLessThan 1000
+    Ping 192.0.2.1 PingSucceeded -Be $false
     TcpPort localhost 8080 TcpTestSucceeded -Be $true
     TcpPort localhost 8080 RemotePort -Be 8080
     TcpPort localhost 8080 PingSucceeded -Be $true

@@ -48,7 +48,7 @@ Use one operator per test. Add `-Because` to explain a failure.
 - A property can be a path: `AppPool Site ProcessModel.IdentityType` or `WebSite Site 'Applications["/"].Path'`.
 
 ### Keywords
-`AppPool`, `AuditPolicy`, `CimObject`, `DnsHost`, `File`, `Firewall`, `Folder`, `Hotfix`, `Http`, `Interface`, `LocalGroup`, `LocalUser`, `Package`, `Registry`, `RunningProcess`, `SecurityOption`, `ServerFeature`, `Service`, `Share`, `SoftwareProduct`, `TcpPort`, `UserRightsAssignment`, `Volume`, `WebSite`
+`AppPool`, `AuditPolicy`, `CimObject`, `DnsHost`, `File`, `Firewall`, `Folder`, `Hotfix`, `Http`, `Interface`, `LocalGroup`, `LocalUser`, `Package`, `Ping`, `Registry`, `RunningProcess`, `SecurityOption`, `ServerFeature`, `Service`, `Share`, `SoftwareProduct`, `TcpPort`, `UserRightsAssignment`, `Volume`, `WebSite`
 
 Run `Get-Help <keyword> -Examples` for examples. Some have special needs:
 - `AuditPolicy`, `SecurityOption` and `UserRightsAssignment` must run as Administrator.
@@ -62,6 +62,7 @@ These keywords work on Linux, using the cmdlets that PowerShell has there:
 |---|---|---|
 | `File`, `Folder` | `Get-Item`, `Get-Content` | Can also test `UnixMode`, `User` and `Group` |
 | `Http` | `Invoke-WebRequest` | |
+| `Ping` | `Test-Connection` | Without root, needs the `ping` tool |
 | `RunningProcess` | `Get-Process` | |
 | `TcpPort` | `Test-Connection` | Only `TcpTestSucceeded`, `PingSucceeded`, `ComputerName`, `RemoteAddress` and `RemotePort`. Without root, `PingSucceeded` needs the `ping` tool. |
 | `Volume` | `Get-PSDrive` | Only `/` and the temporary folder, and only `Size`, `SizeRemaining` and `Path` |

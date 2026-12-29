@@ -1,5 +1,11 @@
 # ChangeLog
 
+## [Unreleased]
+
+### Added
+
+* `Ping` tests that a computer answers a ping, on Windows and Linux. Based on the idea in [ticketmaster/poshspec#56](https://github.com/ticketmaster/poshspec/pull/56).
+
 ## [3.0.0] - 2026-12-29
 
 Rebuilt for PowerShell 7 and Pester 6. Existing specs must be changed; the README has a table of old and new syntax.

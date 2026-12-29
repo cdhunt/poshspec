@@ -28,6 +28,7 @@
         'LocalGroup'
         'LocalUser'
         'Package'
+        'Ping'
         'Registry'
         'RunningProcess'
         'SecurityOption'
