@@ -1,0 +1,53 @@
+# PoshSpec documentation
+
+PoshSpec tests infrastructure with [Pester](https://pester.dev). One line describes one test:
+
+```powershell
+Service w32time -Be Running
+```
+
+## Why
+
+Doesn't PowerShell DSC, or your deployment tool, already make sure of this? Yes, but those tools check what they configured themselves. A separate test confirms that the server does what you need, also when someone changed it by hand or when the configuration itself is wrong.
+
+## Guides
+
+- [Getting started](getting-started.md): install poshspec and run your first tests
+- [Writing tests](writing-tests.md): operators, properties, and what makes a test pass or fail
+- [Assertions](assertions.md): test anything that has no keyword
+- [Linux](linux.md): what works there
+- [Upgrading from version 2](../README.md#upgrading-from-version-2)
+
+## Keywords
+
+| Keyword | Tests | Runs on |
+|---|---|---|
+| [AppPool](keywords/AppPool.md) | IIS application pool | Windows with IIS |
+| [AuditPolicy](keywords/AuditPolicy.md) | Audit policy | Windows, as Administrator |
+| [CimObject](keywords/CimObject.md) | Property of a CIM class | Windows |
+| [DnsHost](keywords/DnsHost.md) | DNS name | Windows |
+| [File](keywords/File.md) | File and its contents | Windows, Linux |
+| [Firewall](keywords/Firewall.md) | Windows Firewall rule | Windows |
+| [Folder](keywords/Folder.md) | Folder | Windows, Linux |
+| [Hotfix](keywords/Hotfix.md) | Windows hotfix | Windows |
+| [Http](keywords/Http.md) | Response of a web service | Windows, Linux |
+| [Interface](keywords/Interface.md) | Network adapter | Windows |
+| [LocalGroup](keywords/LocalGroup.md) | Local group | Windows |
+| [LocalUser](keywords/LocalUser.md) | Local user | Windows |
+| [Package](keywords/Package.md) | Installed program, by name | Windows |
+| [Registry](keywords/Registry.md) | Registry key or value | Windows |
+| [RunningProcess](keywords/RunningProcess.md) | Running process | Windows, Linux |
+| [SecurityOption](keywords/SecurityOption.md) | Security option in the local policy | Windows, as Administrator |
+| [ServerFeature](keywords/ServerFeature.md) | Windows Server feature | Windows Server |
+| [Service](keywords/Service.md) | Service | Windows |
+| [Share](keywords/Share.md) | File share | Windows |
+| [SoftwareProduct](keywords/SoftwareProduct.md) | Installed software, by regular expression | Windows |
+| [TcpPort](keywords/TcpPort.md) | TCP port | Windows, Linux |
+| [UserRightsAssignment](keywords/UserRightsAssignment.md) | User rights of accounts | Windows, as Administrator |
+| [Volume](keywords/Volume.md) | Volume | Windows, Linux |
+| [WebSite](keywords/WebSite.md) | IIS web site | Windows with IIS |
+
+## Contributing
+
+- [Create a keyword](create-a-keyword.md)
+- [Contributors](contributors.md)

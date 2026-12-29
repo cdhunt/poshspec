@@ -26,6 +26,7 @@ Rebuilt for PowerShell 7 and Pester 6. Existing specs must be changed; the READM
 * Assertions for use in any `It` block: `Should-BePresent`, `Should-BeAbsent`, `Should-HaveProperty`, `Should-NotHaveProperty` and `Should-HaveValue`.
 * `-Because` on every keyword, and `-ContentMatch` and `-NotContentMatch` on `File`.
 * An optional property on `File`, `Folder`, `Hotfix`, `DnsHost`, `LocalGroup` and `Share`.
+* Documentation in the `docs` folder, based on the wiki.
 * Tests run on GitHub Actions, on Windows and Linux, including tests of every keyword against a real system.
 
 ### Fixed

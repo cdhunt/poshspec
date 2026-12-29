@@ -26,6 +26,9 @@ For Windows PowerShell 5.1 or Pester 5 and earlier, stay on poshspec 2.2.8.
 Install-PSResource poshspec
 ```
 
+## Documentation
+The [documentation](docs/README.md) has guides and a page for every keyword. This is a short version.
+
 ## Writing tests
 `Keyword Target [Property] [operator]`
 
