@@ -15,7 +15,7 @@ Describe 'Web server' {
 
 Save it as `WebServer.Tests.ps1` and run `Invoke-Pester ./WebServer.Tests.ps1`. With `-Output Detailed`, Pester shows every test. This is the output of a larger example, with one failure:
 
-![Pester output with 13 passed tests and 1 failed test, which says: Expected property Status to be Running, but got Stopped](exampleoutput.png)
+![Pester output with 13 passed tests and 1 failed test, which says: Expected property Status to be Running, but got Stopped](https://raw.githubusercontent.com/cdhunt/poshspec/main/exampleoutput.png)
 
 ## Requirements
 - PowerShell 7.4 or later, on Windows or Linux
