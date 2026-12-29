@@ -1,46 +1,46 @@
 <#
 .SYNOPSIS
-    Test a a Tcp Port.
+    Test a TCP port.
 .DESCRIPTION
-    Test that a Tcp Port is listening and optionally validate any TestNetConnectionResult property.
+    Test a property of the Test-NetConnection result for a TCP port.
+
+    Without an operator the test passes if the result has the property. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan and -BeLessThan. Add -Because to give a reason.
 .PARAMETER Target
-    Specifies the Domain Name System (DNS) name or IP address of the target computer.
+    The DNS name or IP address of the computer.
 .PARAMETER Qualifier
-    Specifies the TCP port number on the remote computer.
+    The TCP port number.
 .PARAMETER Property
-    Specifies a property of the TestNetConnectionResult object to test.  
-.PARAMETER Should 
-    A Script Block defining a Pester Assertion.  
+    The property of the result to test.
 .EXAMPLE
-    TcpPort localhost 80 PingSucceeded  { Should Be $true }
+    TcpPort localhost 80 TcpTestSucceeded -Be $true
 .EXAMPLE
-    TcpPort localhost 80 TcpTestSucceeded { Should Be $true }
-.NOTES
-    Assertions: Be, BeExactly, Match, MatchExactly
+    TcpPort localhost 80 PingSucceeded -Be $true
 #>
-    function TcpPort {
-    [CmdletBinding()]
+function TcpPort {
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1)]
-        [Alias("ComputerName")]
+        [Parameter(Mandatory, Position = 1)]
+        [Alias('ComputerName')]
         [string]$Target,
 
-        [Parameter(Mandatory, Position=2)]
-        [Alias("Port")]
+        [Parameter(Mandatory, Position = 2)]
+        [Alias('Port')]
         [string]$Qualifier,
-      
-        [Parameter(Mandatory, Position=3)]
-        [ValidateSet("AllNameResolutionResults", "BasicNameResolution", "ComputerName", "Detailed", "DNSOnlyRecords", "InterfaceAlias", 
-            "InterfaceDescription", "InterfaceIndex", "IsAdmin", "LLMNRNetbiosRecords", "MatchingIPsecRules", "NameResolutionSucceeded", 
-            "NetAdapter", "NetRoute", "NetworkIsolationContext", "PingReplyDetails", "PingSucceeded", "RemoteAddress", "RemotePort", 
-            "SourceAddress", "TcpClientSocket", "TcpTestSucceeded", "TraceRoute")]
-        [string]$Property,        
-        
-        [Parameter(Mandatory, Position=4)]
-        [scriptblock]$Should
-    )
 
-    $params = Get-PoshspecParam -TestName TcpPort -TestExpression {Test-NetConnection -ComputerName $Target -Port $Qualifier -ErrorAction SilentlyContinue} @PSBoundParameters
-    
-    Invoke-PoshspecExpression @params
+        [Parameter(Mandatory, Position = 3)]
+        [ValidateSet('AllNameResolutionResults', 'BasicNameResolution', 'ComputerName', 'Detailed', 'DNSOnlyRecords', 'InterfaceAlias',
+            'InterfaceDescription', 'InterfaceIndex', 'IsAdmin', 'LLMNRNetbiosRecords', 'MatchingIPsecRules', 'NameResolutionSucceeded',
+            'NetAdapter', 'NetRoute', 'NetworkIsolationContext', 'PingReplyDetails', 'PingSucceeded', 'RemoteAddress', 'RemotePort',
+            'SourceAddress', 'TcpClientSocket', 'TcpTestSucceeded', 'TraceRoute')]
+        [string]$Property
+    )
+    dynamicparam { Get-PoshspecOperatorParameter }
+    end {
+        Invoke-PoshspecTest -Keyword TcpPort -BoundParameters $PSBoundParameters -Getter {
+            param($Bound)
+            $ProgressPreference = 'SilentlyContinue'
+            Test-NetConnection -ComputerName $Bound.Target -Port $Bound.Qualifier -WarningAction SilentlyContinue -ErrorAction Stop
+        }
+    }
 }

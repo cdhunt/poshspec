@@ -1,10 +1,89 @@
 # PoshSpec
-An infrastructure testing DSL running in Pester. The goal is to expand the Pester DSL to assist in the development of infrastructure validation scripts.
+An infrastructure testing DSL running in Pester. One line describes one test, and poshspec writes the Pester `It` block for you.
+
+```powershell
+Import-Module poshspec
+
+Describe 'Web server' {
+    Service w32time -Be Running
+    Service Telnet -NotExist
+    File    C:\inetpub\wwwroot\iisstart.htm
+    Http    http://localhost StatusCode -Be 200
+    Volume  C SizeRemaining -BeGreaterThan 10GB -Because 'logs need room'
+}
+```
+
+Save it as `WebServer.Tests.ps1` and run `Invoke-Pester ./WebServer.Tests.ps1`.
+
+## Requirements
+- Windows with PowerShell 7.4 or later
+- Pester 6.3.0 or later
+
+For Windows PowerShell 5.1 or Pester 5 and earlier, stay on poshspec 2.2.8.
 
 ## Install from the Gallery
 ```powershell
-PS> Install-Module -Name poshspec
+Install-PSResource poshspec
 ```
 
-## Documentation 
-[Wiki](https://github.com/Ticketmaster/poshspec/wiki/Introduction)
+## Writing tests
+`Keyword Target [Property] [operator]`
+
+| Operator | The test passes when |
+|---|---|
+| none | the resource, or the property if you name one, exists |
+| `-NotExist` | it does not exist |
+| `-Be`, `-NotBe` | the value is, or is not, equal. Not case-sensitive. |
+| `-Match`, `-NotMatch` | the value matches, or does not match, a regular expression |
+| `-BeGreaterThan`, `-BeLessThan` | the value is greater or less |
+
+Use one operator per test. Add `-Because` to explain a failure.
+
+- **Import the module in every spec file.** Without it, PowerShell reads `Service w32time` as `Get-Service w32time`.
+- If the resource or property is missing, every comparison fails, including `-NotBe` and `-NotMatch`.
+- If there are several values, `-Be`, `-BeGreaterThan` and `-BeLessThan` must hold for all of them, and `-Match` for at least one. `-NotBe` and `-NotMatch` mean that none may be equal or match. `-Be` with a list compares item by item, in order.
+- A property can be a path: `AppPool Site ProcessModel.IdentityType` or `WebSite Site 'Applications["/"].Path'`.
+
+### Keywords
+`AppPool`, `AuditPolicy`, `CimObject`, `DnsHost`, `File`, `Firewall`, `Folder`, `Hotfix`, `Http`, `Interface`, `LocalGroup`, `LocalUser`, `Package`, `Registry`, `SecurityOption`, `ServerFeature`, `Service`, `Share`, `SoftwareProduct`, `TcpPort`, `UserRightsAssignment`, `Volume`, `WebSite`
+
+Run `Get-Help <keyword> -Examples` for examples. Some have special needs:
+- `AuditPolicy`, `SecurityOption` and `UserRightsAssignment` must run as Administrator.
+- `WebSite` and `AppPool` need the IIS management tools.
+- `ServerFeature` needs Windows Server.
+
+## Using the assertions directly
+The assertions behind the keywords take any object from the pipeline, in a normal `It` block:
+
+```powershell
+It 'has at least one connected adapter' {
+    Get-NetAdapter | Where-Object Status -eq Up | Should-BePresent
+}
+
+It 'runs the time service' {
+    Get-Service w32time | Should-HaveProperty Status -Be Running
+}
+```
+
+They are `Should-BePresent`, `Should-BeAbsent`, `Should-HaveProperty`, `Should-NotHaveProperty` and `Should-HaveValue`. Write `Get-Service` in full here, because `Service` is a poshspec keyword.
+
+## Upgrading from version 2
+Version 3 does not accept `{ Should ... }` blocks. Replace the block with an operator:
+
+| Version 2 | Version 3 |
+|---|---|
+| `Service w32time Status { Should -Be Running }` | `Service w32time Status -Be Running` |
+| `Service w32time Status { Should -Not -Be Stopped }` | `Service w32time Status -NotBe Stopped` |
+| `File C:\a.txt { Should -Exist }` | `File C:\a.txt` |
+| `File C:\a.txt { Should -Not -Exist }` | `File C:\a.txt -NotExist` |
+| `File C:\a.txt { Should -FileContentMatch 'x' }` | `File C:\a.txt -ContentMatch 'x'` |
+| `Hotfix KB1 { Should -Not -BeNullOrEmpty }` | `Hotfix KB1` |
+| `Hotfix KB1 { Should -BeNullOrEmpty }` | `Hotfix KB1 -NotExist` |
+| `Http $url RawContent { Should -Not -Match 'x' }` | `Http $url RawContent -NotMatch 'x'` |
+| `ServerFeature Web-Server { Should -Be $true }` | `ServerFeature Web-Server` |
+| `CimObject MSFT_X 'Where({...}).Count' { Should -Be 2 }` | `It 'has two' { @(Get-CimInstance MSFT_X \| Where-Object {...}).Count \| Should-Be 2 }` |
+
+See the [changelog](CHANGELOG.md) for other changes in behavior.
+
+## Building
+`./Build.ps1 -Task Test` builds the module to `Release\poshspec` and tests that copy. `./Build.ps1 -Task Publish` also publishes it, with the API key in `$env:PSGALLERY_API_KEY`.

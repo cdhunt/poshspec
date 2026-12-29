@@ -1,44 +1,39 @@
 <#
 .SYNOPSIS
-    Test the installed Software Packages.
+    Test installed software by a name pattern.
 .DESCRIPTION
-    Test the Existance of a Software Package or the Value of a given Property.
+    Test that software is installed for the machine, or test one of its properties. When several products match,
+    -Be must hold for all of them.
+
+    Without an operator the test passes if the software is installed. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    Specifies the path to an item.
+    Regular expression that the display name must match.
 .PARAMETER Property
-    Specifies a property at the specified Path.    
-.PARAMETER Should 
-    A Script Block defining a Pester Assertion.       
+    The property to test.
 .EXAMPLE
-    SoftwareProduct 'Microsoft .NET Framework 4.6.1' { Should Exist }
+    SoftwareProduct 'Microsoft .NET Framework 4.6.1'
 .EXAMPLE
-    SoftwareProduct 'Microsoft SQL Server 2016' DisplayVersion { Should Be 13.0.1100.286  }
+    SoftwareProduct 'Microsoft SQL Server 2016' DisplayVersion -Be 13.0.1100.286
 .EXAMPLE
-    SoftwareProduct 'IIS 10.0 Express' InstallLocation { Should Match 'C:\Program Files (x86)' }    
-.NOTES
-    Assertions: Be, BeExactly, Exist, Match, MatchExactly
+    SoftwareProduct 'IIS 10.0 Express' InstallLocation -Match 'C:\\Program Files'
 #>
 function SoftwareProduct {
- 
-    [CmdletBinding(DefaultParameterSetName="Default")]
-    param(        
-        [Parameter(Mandatory, Position=1, ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=1, ParameterSetName="Property")]
-        [Alias("Path")]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
+    param(
+        [Parameter(Mandatory, Position = 1)]
+        [Alias('Path')]
         [string]$Target,
-        
-        [Parameter(Position=2, ParameterSetName="Property")]
-        [ValidateSet("DisplayVersion", "InstallLocation", "EstimatedSize")]
-        [string]$Property,
-        
-        [Parameter(Mandatory, Position=2, ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=3, ParameterSetName="Property")]
-        [scriptblock]$Should
+
+        [Parameter(Position = 2)]
+        [ValidateSet('DisplayVersion', 'InstallLocation', 'EstimatedSize')]
+        [string]$Property
     )
-    
-    $expression = {@('HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\\Software\Microsoft\Windows\CurrentVersion\Uninstall\*') | Where-Object { Test-Path `$_ } | Get-ItemProperty | Where-Object DisplayName -Match '$Target'}
-    
-    $params = Get-PoshspecParam -TestName SoftwareProduct -TestExpression $expression @PSBoundParameters
-    
-    Invoke-PoshspecExpression @params
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        Invoke-PoshspecTest -Keyword SoftwareProduct -BoundParameters $PSBoundParameters -Getter {
+            param($Bound)
+            Get-PoshspecInstalledProgram | Where-Object DisplayName -Match $Bound.Target
+        }
+    }
 }

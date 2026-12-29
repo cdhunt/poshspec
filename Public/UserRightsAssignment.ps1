@@ -2,13 +2,16 @@
 .SYNOPSIS
     Test user rights assignments by user or by right.
 .DESCRIPTION
-    Test to ensure that a specific account has particular rights assignments. You can specify to query either
-    by account, in which case your Should block will verify against the possible rights assigned to the account
-    being tested; or by right, in which case your Should block will verify against the possible accounts that
-    might have the right assigned to them.
+    Test the rights that are assigned to an account (ByAccount), or the accounts that hold a right (ByRight).
+    Must run as Administrator.
+
+    Without an operator the test passes if a setting is returned. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan and -BeLessThan. Add -Because to give a reason.
+
+    -Be with one value requires it to be the only one. -Be with a list compares item by item, in order.
+    -Match needs one matching item, and -NotMatch needs none.
 .PARAMETER Qualifier
-    Whether to test one user account for all rights assigned to it (ByAccount) or to test one right
-    for all accounts which have it (ByRight).
+    ByAccount to test the rights of an account, or ByRight to test the accounts that hold a right.
 .PARAMETER Target
     The user right or account to test for. Possible user rights:
     - SeTrustedCredManAccessPrivilege      Access Credential Manager as a trusted caller
@@ -56,43 +59,30 @@
     - SeShutdownPrivilege                  Shut down the system
     - SeSyncAgentPrivilege                 Synchronize directory service data
     - SeTakeOwnershipPrivilege             Take ownership of files or other objects
-.PARAMETER Should
-    A Script Block defining a Pester Assertion.
 .EXAMPLE
-    UserRightsAssignment ByRight 'SeNetworkLogonRight' { Should Be @("BUILTIN\Users","BUILTIN\Administrators") }
+    UserRightsAssignment ByRight SeNetworkLogonRight -Be 'BUILTIN\Users', 'BUILTIN\Administrators'
 .EXAMPLE
-    UserRightsAssignment ByAccount 'BUILTIN\Users' { should Not Match "SeServiceLogonRight" }
-.NOTES
-    Assertions: Be, BeExactly, BeNullOrEmpty, Match, MatchExactly
+    UserRightsAssignment ByAccount BUILTIN\Users -NotMatch SeServiceLogonRight
 #>
-
 function UserRightsAssignment {
-    [CmdletBinding(DefaultParameterSetName="Default")]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1)]
-        [ValidateSet('ByRight','ByAccount')]
+        [Parameter(Mandatory, Position = 1)]
+        [ValidateSet('ByRight', 'ByAccount')]
         [string]$Qualifier,
 
-        [Parameter(Mandatory, Position=2)]
+        [Parameter(Mandatory, Position = 2)]
         [Alias('Right')]
-        [string]$Target,
-
-        [Parameter(Mandatory, Position=3)]
-        [scriptblock]$Should
+        [string]$Target
     )
+    dynamicparam { Get-PoshspecOperatorParameter }
+    end {
+        Invoke-PoshspecTest -Keyword UserRightsAssignment -BoundParameters $PSBoundParameters -AsValue -Getter {
+            param($Bound)
+            if (-not (Test-RunAsAdmin)) { throw 'You must run as Administrator to test UserRightsAssignment.' }
 
-    If (Test-RunAsAdmin){
-        If ($Qualifier -eq "ByRight") {
-            $expression = { Get-AccountsWithUserRight -Right '$Target' | Select-Object -ExpandProperty Account}
-        } ElseIf ($Qualifier -eq "ByAccount") {
-            $expression = { Get-UserRightsGrantedToAccount -Account '$Target' | Select-Object -ExpandProperty Right}
+            if ($Bound.Qualifier -eq 'ByRight') { (Get-AccountsWithUserRight -Right $Bound.Target).Account }
+            else { (Get-UserRightsGrantedToAccount -Account $Bound.Target).Right }
         }
-    } Else {
-        Throw "You must run as Administrator to test UserRightsAssignment"
     }
-
-
-    $params = Get-PoshspecParam -TestName UserRightsAssignment -TestExpression $expression @PSBoundParameters
-
-    Invoke-PoshspecExpression @params
 }

@@ -1,29 +1,27 @@
- <#
+<#
 .SYNOPSIS
-    Test an Audit Policy.
+    Test an audit policy.
 .DESCRIPTION
-    Test the setting of a particular audit policy .
-.PARAMETER Target
-    Specifies the category of the Audit Policy.
+    Test the setting of an audit policy subcategory. Must run as Administrator.
+
+    Without an operator the test passes if a setting is returned. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan and -BeLessThan. Add -Because to give a reason.
 .PARAMETER Qualifier
-    Specifies the subcategory of the Audit policy.   
-.PARAMETER Should 
-    A Script Block defining a Pester Assertion.       
+    The category of the audit policy.
+.PARAMETER Target
+    The subcategory of the audit policy.
 .EXAMPLE
-    AuditPolicy System "Security System Extension" { Should Be Success }
+    AuditPolicy System 'Security System Extension' -Be Success
 .EXAMPLE
-    AuditPolicy "Logon/Logoff" Logon { Should Be "Success and Failure"  }
+    AuditPolicy Logon/Logoff Logon -Be 'Success and Failure'
 .EXAMPLE
-    AuditPolicy "Account Management" "User Account Management" { Should Not Be "No Auditing" }    
-.NOTES
-    Assertions: Be, BeExactly, Match, MatchExactly
+    AuditPolicy 'Account Management' 'User Account Management' -NotBe 'No Auditing'
 #>
- 
 function AuditPolicy {
-    [CmdletBinding(DefaultParameterSetName="Default")]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1)]
-        [Alias("Category")]
+        [Parameter(Mandatory, Position = 1)]
+        [Alias('Category')]
         [ValidateSet(
             "System",
             "Logon/Logoff",
@@ -35,9 +33,10 @@ function AuditPolicy {
             "DS Access",
             "Account Logon"
         )]
-        $Qualifier,    
-        [Parameter(Mandatory, Position=2)]
-        [Alias("Subcategory")]
+        [string]$Qualifier,
+
+        [Parameter(Mandatory, Position = 2)]
+        [Alias('Subcategory')]
         [ValidateSet(
             "Security System Extension",
             "System Integrity",
@@ -99,23 +98,13 @@ function AuditPolicy {
             "Kerberos Authentication Service",
             "Credential Validation"
         )]
-        [string]$Target,
-        
-        [Parameter(Mandatory, Position=3)]
-        [scriptblock]$Should
+        [string]$Target
     )
-    Function GetAuditPolicy([string]$Category,[string]$Subcategory) {
-        If (Test-RunAsAdmin){
-            auditpol /get /category:$Category |
-                Where-Object -FilterScript {$_ -match "^\s+$Subcategory"} | 
-                    ForEach-Object -Process {($_.trim() -split "\s{2,}")[1]}
-        } Else {
-            Throw "You must run as Administrator to test AuditPolicy"
+    dynamicparam { Get-PoshspecOperatorParameter }
+    end {
+        Invoke-PoshspecTest -Keyword AuditPolicy -BoundParameters $PSBoundParameters -AsValue -Getter {
+            param($Bound)
+            Get-PoshspecAuditPolicy -Category $Bound.Qualifier -Subcategory $Bound.Target
         }
     }
-    $expression = {GetAuditPolicy -Category '$Qualifier' -Subcategory '$Target'}
-
-    $params = Get-PoshspecParam -TestName AuditPolicy -TestExpression $expression @PSBoundParameters
-    
-    Invoke-PoshspecExpression @params
 }

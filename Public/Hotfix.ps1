@@ -1,32 +1,35 @@
- <#
+<#
 .SYNOPSIS
-    Test if a Hotfix is installed.
+    Test a hotfix.
 .DESCRIPTION
-    Test if a Hotfix is installed.
+    Test that a hotfix is installed.
+
+    Without an operator the test passes if the hotfix is installed. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    The Hotfix ID. Eg KB1112233
-.PARAMETER Should 
-    A Script Block defining a Pester Assertion.  
+    The hotfix ID, for example KB1112233.
+.PARAMETER Property
+    An optional property of the hotfix to test.
 .EXAMPLE
-    Hotfix KB3116900 { Should Not BeNullOrEmpty}
+    Hotfix KB3116900
 .EXAMPLE
-    Hotfix KB1112233 { Should BeNullOrEmpty}
-.NOTES
-    Assertions: BeNullOrEmpty
+    Hotfix KB1112233 -NotExist
 #>
-   function Hotfix {
-    [CmdletBinding()]
+function Hotfix {
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        
-        [Parameter(Mandatory,Position=1)]
-        [Alias("Id")]
+        [Parameter(Mandatory, Position = 1)]
+        [Alias('Id')]
         [string]$Target,
 
-        [Parameter(Mandatory, Position=2)]
-        [scriptblock]$Should
+        [Parameter(Position = 2)]
+        [string]$Property
     )
-     
-    $params = Get-PoshspecParam -TestName Hotfix -TestExpression {Get-HotFix -Id $Target -ErrorAction SilentlyContinue} @PSBoundParameters
-    
-    Invoke-PoshspecExpression @params     
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        Invoke-PoshspecTest -Keyword Hotfix -BoundParameters $PSBoundParameters -Getter {
+            param($Bound)
+            Get-HotFix -Id $Bound.Target -ErrorAction Stop
+        }
+    }
 }

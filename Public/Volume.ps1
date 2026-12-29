@@ -1,59 +1,45 @@
- <#
+<#
 .SYNOPSIS
-    Test the volume specified 
+    Test a volume.
 .DESCRIPTION
-    Can be specified to target a specific volume for testing
+    Test that a volume exists, or test one of its properties.
+
+    Without an operator the test passes if the volume exists. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    Specifies the drive letter or file system label of the volume to test
+    The drive letter or file system label of the volume.
 .PARAMETER Property
-    Specifies an optional property to test for on the volume
-.PARAMETER Should 
-    A Script Block defining a Pester Assertion.
+    The property of the volume to test.
 .EXAMPLE
- Volume C HealthStatus { Should be 'Healthy' }
+    Volume C HealthStatus -Be Healthy
 .EXAMPLE
- Volume C FileSystem { Should be 'NTFS' }
- .EXAMPLE
- Volume D AllocationUnitSize { Should be 64K }
+    Volume C FileSystem -Be NTFS
 .EXAMPLE
- Volume MyFileSystemLabel SizeRemaining { Should BeGreaterThan 1GB }
-.NOTES
-    Assertions: Be
-#>  
-  
+    Volume D AllocationUnitSize -Be 64KB
+.EXAMPLE
+    Volume MyFileSystemLabel SizeRemaining -BeGreaterThan 1GB
+#>
 function Volume {
-    [CmdletBinding(DefaultParameterSetName="Default")]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1,ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=1,ParameterSetName="Property")]
+        [Parameter(Mandatory, Position = 1)]
         [Alias('Name')]
         [string]$Target,
-        
-        [Parameter(Position=2,ParameterSetName="Property")]
+
+        [Parameter(Position = 2)]
         [ValidateSet('AllocationUnitSize', 'DedupMode', 'DriveLetter', 'DriveType', 'FileSystem', 'FileSystemLabel',
-                     'FileSystemType', 'HealthStatus', 'ObjectId', 'OperationalStatus', 'Path', 'Size', 'SizeRemaining')]
-        [string]$Property,
-
-        [Parameter(Mandatory, Position=2,ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=3,ParameterSetName="Property")]
-        [scriptblock]$Should
+            'FileSystemType', 'HealthStatus', 'ObjectId', 'OperationalStatus', 'Path', 'Size', 'SizeRemaining')]
+        [string]$Property
     )
-
-    function GetVolume([string]$Name) {
-        if ($Name.Length -eq 1) {
-            $v = Get-Volume -DriveLetter $Name -ErrorAction SilentlyContinue
-            if (-not $v) {
-                $v = Get-Volume -FileSystemLabel $Name  -ErrorAction SilentlyContinue    
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        Invoke-PoshspecTest -Keyword Volume -BoundParameters $PSBoundParameters -Getter {
+            param($Bound)
+            if ($Bound.Target.Length -eq 1) {
+                $volume = Get-Volume -DriveLetter $Bound.Target -ErrorAction SilentlyContinue
+                if ($volume) { return $volume }
             }
-        } else {
-            $v = Get-Volume -FileSystemLabel $Name  -ErrorAction SilentlyContinue
+            Get-Volume -FileSystemLabel $Bound.Target -ErrorAction Stop
         }
-        $v
     }
-    
-    $expression = { GetVolume -Name '$Target' }
-                 
-    $params = Get-PoshspecParam -TestName Volume -TestExpression $expression @PSBoundParameters
-    
-    Invoke-PoshspecExpression @params
 }

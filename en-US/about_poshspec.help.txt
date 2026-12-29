@@ -1,22 +1,30 @@
 TOPIC
-    PoshSpec 1.0.0
+    about_poshspec
 
 SHORT DESCRIPTION
-    A Infrastructure Testing DSL running in Pester.
-
+    An infrastructure testing DSL running in Pester.
 
 LONG DESCRIPTION
-    A Infrastructure Testing DSL running in Pester. The goal was to expand the Pester DSL to allow the development of 
-    infrastructure validation scripts quickly.
+    PoshSpec adds keywords to Pester for testing infrastructure. Use them in Describe and Context blocks. Each
+    keyword generates an It block that gets a resource and tests it with an assertion.
 
-PESTER
-    This module augments the Pester testing framework. You can break up your tests into Describe and Context blocks as 
-    you would with normal tests. PoshSpec helper functions will generate the It and statements and execute the Should 
-    statements as you define.
-    
-    Every entry should have a ScriptBlock defining a Should assertion as you would in any Pester script.
-    
-    Eg.
-    Service w32time { Should Be Running }
-    
-    See the help for individual Functions for more details about syntax and which Pester assertions to use.
+        Import-Module poshspec
+
+        Describe 'Time service' {
+            Service w32time -Be Running
+        }
+
+    Import the module in every spec file. Without it, PowerShell reads "Service w32time" as "Get-Service w32time".
+
+OPERATORS
+    Without an operator, the test passes if the resource, or the property you name, exists. The operators are -Be,
+    -NotBe, -Match, -NotMatch, -BeGreaterThan, -BeLessThan and -NotExist. Use one per test. Add -Because to explain
+    a failure.
+
+ASSERTIONS
+    These work in any It block, with an object from the pipeline: Should-BePresent, Should-BeAbsent,
+    Should-HaveProperty, Should-NotHaveProperty and Should-HaveValue.
+
+        Get-Service w32time | Should-HaveProperty Status -Be Running
+
+    See the help of each keyword for its details and examples.

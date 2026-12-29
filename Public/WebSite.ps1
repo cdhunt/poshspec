@@ -1,108 +1,38 @@
 <#
 .SYNOPSIS
-    Test an Web Site
+    Test an IIS web site.
 .DESCRIPTION
-    Used To Determine if Web Site is Running and Validate Various Properties
+    Test that a web site exists, or test one of its properties. An operator without a property tests State.
+
+    Without an operator the test passes if the site exists. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    The name of the Web Site to be Tested
+    The name of the web site.
 .PARAMETER Property
-    The Property to be expanded. If Ommitted, Property Will Default to Status. Can handle nested objects within properties
-.PARAMETER Should
-    A Script Block defining a Pester Assertion.
+    The property to test, or a path such as Bindings.Count. Defaults to State.
 .EXAMPLE
-    WebSite TestSite { Should be Started }
+    WebSite TestSite -Be Started
 .EXAMPLE
-    WebSite TestSite 'Applications["/"].Path' { Should be '/' }
+    WebSite TestSite 'Applications["/"].Path' -Be /
 .EXAMPLE
-    WebSite TestSite ProcessModel.IdentityType { Should be 'ApplicationPoolIdentity'}
-.NOTES
-    Assertions: be
+    WebSite TestSite Bindings.Count -Be 1
 #>
 function WebSite {
-    [CmdletBinding(DefaultParameterSetName="Default")]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1, ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=1, ParameterSetName="Property")]
-        [Alias("Path")]
+        [Parameter(Mandatory, Position = 1)]
+        [Alias('Path')]
         [string]$Target,
 
-        [Parameter(Position=2, ParameterSetName="Property")]
-        [Parameter(Position=2, ParameterSetName="Index")]
-        [string]$Property,
-
-        [Parameter(Position=3, ParameterSetName="Index")]
-
-        [Parameter(Mandatory, Position=2, ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=3, ParameterSetName="Property")]
-        [scriptblock]$Should
+        [Parameter(Position = 2)]
+        [string]$Property
     )
-
-    $IISAdmin = Get-Module -Name 'IISAdministration'
-    if ($IISAdmin) {
-      Import-Module IISAdministration
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        Invoke-PoshspecTest -Keyword WebSite -BoundParameters $PSBoundParameters -DefaultProperty State -Getter {
+            param($Bound)
+            Import-PoshspecCommand -Name Get-IISSite -Module IISAdministration -Hint 'Install the IIS management tools.'
+            Get-IISSite -Name $Bound.Target -WarningAction SilentlyContinue -ErrorAction Stop
+        }
     }
-    else {
-      . $GetIISSite
-    }
-
-    $expression = $null
-    $params = $null
-
-    if (-not $PSBoundParameters.ContainsKey('Property')) {
-      $Property = 'State'
-      $PSBoundParameters.add('Property', $Property)
-      $expression = { Get-IISSite -Name '$Target' -ErrorAction SilentlyContinue }
-      $params = Get-PoshspecParam -TestName WebSite -TestExpression $expression @PSBoundParameters
-    }
-
-    if ($Property -like '*.*' -or $Property -like '*(*' -or $Property -like '*)*')  {
-      $expression = { Get-IISSite -Name '$Target' -ErrorAction SilentlyContinue }
-      $PropertyExpression = { $Property }
-      $params = Get-PoshspecParam -TestName Website -TestExpression $expression -Target $Target -Should $Should -PropertyExpression $Property
-    }
-
-    else {
-      $expression = { Get-IISSite -Name '$Target' -ErrorAction SilentlyContinue }
-      $params = Get-PoshspecParam -TestName WebSite -TestExpression $expression @PSBoundParameters
-    }
-
-    Invoke-PoshspecExpression @params
-}
-
-$GetIISSite = {
-  function Get-IISSite
-  {
-    [CmdletBinding()]
-    Param
-    (
-      [Parameter(Mandatory=$true,
-                 Position=1)]
-      [string]$Name
-    )
-
-    Begin
-    {
-      [System.Reflection.Assembly]::LoadFrom("$($Env:windir)\system32\inetsrv\Microsoft.Web.Administration.dll") | Out-Null
-      $ServerManager = [Microsoft.Web.Administration.ServerManager]::OpenRemote("localhost")
-    }
-
-    Process
-    {
-      try
-      {
-        Write-Verbose "Getting site $Name"
-        Write-Output $ServerManager.Sites[$Name]
-      }
-
-      catch
-      {
-        Write-Warning $Error[0]
-      }
-    }
-
-    End
-    {
-      $ServerManager.Dispose()
-    }
-  }
 }

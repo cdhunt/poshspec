@@ -1,68 +1,44 @@
 <#
 .SYNOPSIS
-    Test the value of a CimObject Property.
+    Test a CIM object.
 .DESCRIPTION
-    Test the value of a CimObject Property. The Class can be provided with the Namespace. See Example.
+    Test a property of the instances of a CIM class.
+
+    Without an operator the test passes if the property exists. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    Specifies the name of the CIM class for which to retrieve the CIM instances. Can be just the ClassName
-    in the default namespace or in the form of namespace/className to access other namespaces.
+    The CIM class name, optionally with its namespace: namespace/className.
 .PARAMETER Property
-    Specifies an instance property to retrieve.
-.PARAMETER Should
-    A Script Block defining a Pester Assertion.
+    The property to test. Paths such as Prop.SubProp and Items[0].Name are supported.
 .EXAMPLE
-    CimObject Win32_OperatingSystem SystemDirectory { Should Be C:\WINDOWS\system32 }
+    CimObject Win32_OperatingSystem SystemDirectory -Be C:\WINDOWS\system32
 .EXAMPLE
-    CimObject root/StandardCimv2/MSFT_NetOffloadGlobalSetting ReceiveSideScaling { Should Be Enabled }
-.NOTES
-    Assertions: Be, BeExactly, Match, MatchExactly
+    CimObject root/Microsoft/Windows/Defender/MSFT_MpComputerStatus AntivirusEnabled -Be $true
 #>
 function CimObject {
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1)]
-        [Alias("ClassName")]
+        [Parameter(Mandatory, Position = 1)]
+        [Alias('ClassName')]
         [string]$Target,
 
-        [Parameter(Mandatory, Position=2)]
-        [string]$Property,
-
-        [Parameter(Mandatory, Position=3)]
-        [scriptblock]$Should
+        [Parameter(Mandatory, Position = 2)]
+        [string]$Property
     )
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        $bound = @{} + $PSBoundParameters
+        $slash = $Target.LastIndexOf('/')
+        if ($slash -ge 0) {
+            $bound.Target = $Target.Substring($slash + 1)
+            $bound.Qualifier = $Target.Substring(0, $slash)
+        }
 
-
-    $expression = $null
-    $class = $null
-    $namespace = $null
-    if ($Target -match '/')
-    {
-        $lastIndexOfSlash = $Target.LastIndexOf('/')
-
-        $class = $Target.Substring($lastIndexOfSlash + 1)
-        $namespace = $Target.Substring(0,$lastIndexOfSlash)
-
-        $PSBoundParameters["Target"] = $class
-        $PSBoundParameters.Add("Qualifier", $namespace)
-
-        $expression = {Get-CimInstance -ClassName $Target -Namespace $Qualifier}
+        Invoke-PoshspecTest -Keyword CimObject -BoundParameters $bound -Getter {
+            param($Bound)
+            $query = @{ ClassName = $Bound.Target }
+            if ($Bound.Qualifier) { $query.Namespace = $Bound.Qualifier }
+            Get-CimInstance @query -ErrorAction Stop
+        }
     }
-    else
-    {
-        $expression = {Get-CimInstance -ClassName $Target}
-    }
-
-    if ($Property -like '*.*' -or $Property -like '*(*' -or $Property -like '*)*') {
-      $PSBoundParameters.Remove("Property")
-      $PSBoundParameters.Add("PropertyExpression", $Property)
-      $params = Get-PoshspecParam -TestName CimObject -TestExpression $expression @PSBoundParameters
-    }
-
-    else
-    {
-      $params = Get-PoshspecParam -TestName CimObject -TestExpression $expression @PSBoundParameters
-    }
-
-
-    Invoke-PoshspecExpression @params
 }

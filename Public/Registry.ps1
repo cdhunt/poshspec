@@ -1,52 +1,42 @@
- <#
+<#
 .SYNOPSIS
-    Test a Registry Key.
+    Test a registry key or value.
 .DESCRIPTION
-    Test the Existance of a Key or the Value of a given Property.
-.PARAMETER Target
-    Specifies the path to an item.
-.PARAMETER Property
-    Specifies a property at the specified Path.
-.PARAMETER Should
-    A Script Block defining a Pester Assertion.
-.EXAMPLE
-    Registry HKLM:\SOFTWARE\Microsoft\Rpc\ClientProtocols { Should Exist }
-.EXAMPLE
-    Registry HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\ "NV Domain" { Should Be mybiz.local  }
-.EXAMPLE
-    Registry 'HKLM:\SOFTWARE\Callahan Auto\' { Should Not Exist }
-.NOTES
-    Assertions: Be, BeExactly, Exist, Match, MatchExactly
-#>
+    Test that a registry key or one of its values exists, or test the data of a value.
 
+    Without an operator the test passes if the key or value exists. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
+.PARAMETER Target
+    The path of the registry key.
+.PARAMETER Property
+    The name of a value in the key.
+.EXAMPLE
+    Registry HKLM:\SOFTWARE\Microsoft\Rpc\ClientProtocols
+.EXAMPLE
+    Registry HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\ 'NV Domain' -Be mybiz.local
+.EXAMPLE
+    Registry 'HKLM:\SOFTWARE\Callahan Auto\' -NotExist
+.EXAMPLE
+    Registry HKLM:\SOFTWARE\MyApp DebugMode -NotExist
+#>
 function Registry {
-    [CmdletBinding(DefaultParameterSetName="Default")]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1, ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=1, ParameterSetName="Property")]
-        [Alias("Path")]
+        [Parameter(Mandatory, Position = 1)]
+        [Alias('Path')]
         [string]$Target,
 
-        [Parameter(Position=2, ParameterSetName="Property")]
-        [string]$Property,
-
-        [Parameter(Mandatory, Position=2, ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=3, ParameterSetName="Property")]
-        [scriptblock]$Should
+        [Parameter(Position = 2)]
+        [string]$Property
     )
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        $name = Split-Path -Path $Target -Leaf
 
-    $name = Split-Path -Path $Target -Leaf
-
-    if ($PSBoundParameters.ContainsKey("Property"))
-    {
-        $expression = {Get-ItemProperty -Path '$Target'}
+        Invoke-PoshspecTest -Keyword Registry -BoundParameters $PSBoundParameters -FriendlyName $name -Getter {
+            param($Bound)
+            $key = Get-PoshspecItem -Path $Bound.Target
+            if ($Bound.Property) { Get-ItemProperty -LiteralPath $key.PSPath -ErrorAction Stop } else { $key }
+        }
     }
-    else
-    {
-        $expression = {'$Target'}
-    }
-
-    $params = Get-PoshspecParam -TestName Registry -TestExpression $expression -FriendlyName $name @PSBoundParameters
-
-    Invoke-PoshspecExpression @params
 }

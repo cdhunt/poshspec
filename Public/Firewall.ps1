@@ -1,41 +1,41 @@
 <#
 .SYNOPSIS
-    Firewall Settings
+    Test a firewall rule.
 .DESCRIPTION
-    Used To Determine if Firewall is Running Desired Settings
+    Test that a firewall rule exists, or test one of its properties. When several rules share the display name,
+    -Be must hold for all of them.
+
+    Without an operator the test passes if the rule exists. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    The name of the Firewall DisplayName to be Tested
+    The display name of the firewall rule.
 .PARAMETER Property
-    The name of the Property of the Firewall Object to be Tested
-.PARAMETER Should 
-    A Script Block defining a Pester Assertion.  
-.EXAMPLE           
-   Firewall putty.exe Enabled { Should be "$True" }
-.EXAMPLE 
-   Firewall putty.exe Action { Should be 'Allow' }
-.EXAMPLE 
-   Firewall putty.exe Private { Should be 'Public' }  
-.NOTES
-    Assertions: Be
+    The property of the rule to test.
+.EXAMPLE
+    Firewall putty.exe Enabled -Be $true
+.EXAMPLE
+    Firewall putty.exe Action -Be Allow
+.EXAMPLE
+    Firewall putty.exe Profile -Be Private
 #>
-    function Firewall{
-    [CmdletBinding()]
+function Firewall {
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1)]
+        [Parameter(Mandatory, Position = 1)]
         [Alias('Name')]
         [string]$Target,
-        
-        [Parameter(Position=2)]
-        [ValidateSet("Name","DisplayName","Description","DisplayGroup","Group","Enabled","Profile","Direction","Action","EdgeTraversalPolicy","LooseSourceMapping","LocalOnlyMapping","PrimaryStatus","Status","EnforcementStatus","PolicyStoreSource","PolicyStoreSourceType")]
-        [string]$Property,
 
-        [Parameter(Mandatory, Position=3)]
-        [scriptblock]$Should
+        [Parameter(Position = 2)]
+        [ValidateSet('Name', 'DisplayName', 'Description', 'DisplayGroup', 'Group', 'Enabled', 'Profile', 'Direction', 'Action',
+            'EdgeTraversalPolicy', 'LooseSourceMapping', 'LocalOnlyMapping', 'PrimaryStatus', 'Status', 'EnforcementStatus',
+            'PolicyStoreSource', 'PolicyStoreSourceType')]
+        [string]$Property
     )
-    
-            $expression = {Get-NetFirewallRule -DisplayName '$Target' -ErrorAction SilentlyContinue }
-            
-            $params = Get-PoshspecParam -TestName Firewall -TestExpression $expression @PSBoundParameters
-            
-            Invoke-PoshspecExpression @params
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        Invoke-PoshspecTest -Keyword Firewall -BoundParameters $PSBoundParameters -Getter {
+            param($Bound)
+            Get-NetFirewallRule -DisplayName $Bound.Target -ErrorAction Stop
+        }
+    }
 }

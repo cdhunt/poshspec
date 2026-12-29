@@ -1,20 +1,17 @@
-#Get public and private function definition files.
-$Public  = @( Get-ChildItem -Path $PSScriptRoot\Public\*.ps1 -ErrorAction SilentlyContinue )
-$Private = @( Get-ChildItem -Path $PSScriptRoot\Private\*.ps1 -ErrorAction SilentlyContinue )
+$script:ModuleRoot = $PSScriptRoot
 
-#Dot source the files
-Foreach($import in @($Public + $Private))
-{
-    Try
-    {
-        . $import.fullname
-    }
-    Catch
-    {
-        Write-Error -Message "Failed to import function $($import.fullname): $_"
+# Private functions first, because the public ones depend on them. A file that fails to load fails the import.
+foreach ($folder in 'Private', 'Public') {
+    foreach ($file in Get-ChildItem -Path (Join-Path $PSScriptRoot $folder) -Filter *.ps1 -Recurse) {
+        . $file.FullName
     }
 }
 
-# Export Public functions
+# 'Should' is not an approved verb, so the assertions are Assert-* functions with a Should-* alias.
+# This is the convention that Pester recommends for modules.
+foreach ($name in 'BePresent', 'BeAbsent', 'HaveProperty', 'NotHaveProperty', 'HaveValue') {
+    Set-Alias -Name "Should-$name" -Value "Assert-$name"
+}
 
-Export-ModuleMember -Function $Public.Basename
+# The manifest limits what is exported.
+Export-ModuleMember -Function * -Alias *

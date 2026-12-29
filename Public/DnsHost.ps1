@@ -1,33 +1,35 @@
 <#
 .SYNOPSIS
-    Test DNS resolution to a host.
+    Test DNS resolution of a host.
 .DESCRIPTION
-    Test DNS resolution to a host.
+    Test that a host name resolves in DNS. The hosts file is not used.
+
+    Without an operator the test passes if the name resolves. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    The hostname to resolve in DNS.
-.PARAMETER Should 
-    A Script Block defining a Pester Assertion.  
-.EXAMPLE           
-    dnshost nonexistenthost.mymadeupdomain.tld { should be $null }        
+    The host name to resolve.
+.PARAMETER Property
+    An optional property of the DNS records to test.
 .EXAMPLE
-    dnshost www.google.com { should not be $null }
-.NOTES
-    Assertions: be
+    DnsHost www.google.com
+.EXAMPLE
+    DnsHost nonexistenthost.mymadeupdomain.tld -NotExist
 #>
 function DnsHost {
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1)]
+        [Parameter(Mandatory, Position = 1)]
         [Alias('Name')]
         [string]$Target,
-        
-        [Parameter(Mandatory, Position=2)]
-        [scriptblock]$Should
+
+        [Parameter(Position = 2)]
+        [string]$Property
     )
-  
-    $expression = {Resolve-DnsName -Name $Target -DnsOnly -NoHostsFile -ErrorAction SilentlyContinue}
-    
-    $params = Get-PoshspecParam -TestName DnsHost -TestExpression $expression @PSBoundParameters
-    
-    Invoke-PoshspecExpression @params
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        Invoke-PoshspecTest -Keyword DnsHost -BoundParameters $PSBoundParameters -NotFoundId '^DNS_ERROR_RCODE_NAME_ERROR|^DNS_INFO_NO_RECORDS' -Getter {
+            param($Bound)
+            Resolve-DnsName -Name $Bound.Target -DnsOnly -NoHostsFile -ErrorAction Stop
+        }
+    }
 }

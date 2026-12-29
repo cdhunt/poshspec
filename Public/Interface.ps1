@@ -1,44 +1,39 @@
- <#
+<#
 .SYNOPSIS
     Test a local network interface.
 .DESCRIPTION
-    Test a local network interface and optionally and specific property.
+    Test that a network adapter exists, or test one of its properties.
+
+    Without an operator the test passes if the interface exists. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    Specifies the name of the network adapter to search for.
+    The name of the network adapter.
 .PARAMETER Property
-    Specifies an optional property to test for on the adapter. 
-.PARAMETER Should 
-    A Script Block defining a Pester Assertion.
+    An optional property of the adapter to test.
 .EXAMPLE
-    interface ethernet0 { should not BeNullOrEmpty }
+    Interface Ethernet0
 .EXAMPLE
-    interface ethernet0 status { should be 'up' }
+    Interface Ethernet0 Status -Be Up
 .EXAMPLE
-    Interface Ethernet0 linkspeed { should be '1 gbps' } 
+    Interface Ethernet0 LinkSpeed -Be '1 Gbps'
 .EXAMPLE
-    Interface Ethernet0 macaddress { should be '00-0C-29-F2-69-DD' }
-.NOTES
-    Assertions: Be, BeNullOrEmpty
+    Interface Ethernet0 MacAddress -Be 00-0C-29-F2-69-DD
 #>
 function Interface {
-    [CmdletBinding(DefaultParameterSetName="Default")]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1,ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=1,ParameterSetName="Property")]
+        [Parameter(Mandatory, Position = 1)]
         [Alias('Name')]
         [string]$Target,
-        
-        [Parameter(Position=2,ParameterSetName="Property")]
-        [string]$Property,
-        
-        [Parameter(Mandatory, Position=2,ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=3,ParameterSetName="Property")]
-        [scriptblock]$Should
-    )
-   
-    $expression = {Get-NetAdapter -Name '$Target' -ErrorAction SilentlyContinue}
 
-    $params = Get-PoshspecParam -TestName Interface -TestExpression $expression @PSBoundParameters
-    
-    Invoke-PoshspecExpression @params
+        [Parameter(Position = 2)]
+        [string]$Property
+    )
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        Invoke-PoshspecTest -Keyword Interface -BoundParameters $PSBoundParameters -Getter {
+            param($Bound)
+            Get-NetAdapter -Name $Bound.Target -ErrorAction Stop
+        }
+    }
 }

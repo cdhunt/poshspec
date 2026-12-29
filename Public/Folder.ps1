@@ -1,32 +1,35 @@
 <#
 .SYNOPSIS
-    Test if a folder exists.
+    Test a folder.
 .DESCRIPTION
-    Test if a folder exists.
+    Test that a folder exists, or test one of its properties.
+
+    Without an operator the test passes if the folder exists. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    The path of the folder to search for.
-.PARAMETER Should
-    A Script Block defining a Pester Assertion.
+    The path of the folder.
+.PARAMETER Property
+    An optional property of the folder to test.
 .EXAMPLE
-    folder $env:ProgramData { should exist }
+    Folder $env:ProgramData
 .EXAMPLE
-    folder C:\badfolder { should not exist }
-.NOTES
-    Assertions: exist
+    Folder C:\badfolder -NotExist
 #>
 function Folder {
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1)]
+        [Parameter(Mandatory, Position = 1)]
         [Alias('Path')]
         [string]$Target,
 
-        [Parameter(Mandatory, Position=2)]
-        [scriptblock]$Should
+        [Parameter(Position = 2)]
+        [string]$Property
     )
-
-
-    $params = Get-PoshspecParam -TestName Folder -TestExpression {'$Target'} @PSBoundParameters
-
-    Invoke-PoshspecExpression @params
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        Invoke-PoshspecTest -Keyword Folder -BoundParameters $PSBoundParameters -Getter {
+            param($Bound)
+            Get-PoshspecItem -Path $Bound.Target
+        }
+    }
 }

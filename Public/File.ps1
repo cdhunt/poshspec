@@ -1,32 +1,62 @@
 <#
 .SYNOPSIS
-    Test a File.
+    Test a file.
 .DESCRIPTION
-    Test the Existance or Contents of a File..
+    Test that a file exists, or test its contents line by line.
+
+    Without an operator the test passes if the file exists. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    Specifies the path to an item.
-.PARAMETER Should
-    A Script Block defining a Pester Assertion.
+    The path of the file.
+.PARAMETER Property
+    An optional property of the file to test, such as Length.
 .EXAMPLE
-    File C:\inetpub\wwwroot\iisstart.htm { Should Exist }
+    File C:\inetpub\wwwroot\iisstart.htm
 .EXAMPLE
-    File C:\inetpub\wwwroot\iisstart.htm { Should Contain 'text-align:center' }
-.NOTES
-    Assertions: Exist and Contain
+    File C:\inetpub\wwwroot\iisstart.htm -ContentMatch 'text-align:center'
+.EXAMPLE
+    File C:\inetpub\wwwroot\iisstart.htm Length -BeGreaterThan 0
+.EXAMPLE
+    File C:\Temp\install.log -NotExist
 #>
-  function File {
-    [CmdletBinding()]
+function File {
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1)]
-        [Alias("Path")]
+        [Parameter(Mandatory, Position = 1)]
+        [Alias('Path')]
         [string]$Target,
 
-        [Parameter(Mandatory, Position=2)]
-        [scriptblock]$Should
+        # Regular expression that at least one line must match.
+        [Parameter(Mandatory, ParameterSetName = 'ContentMatch')]
+        [string]$ContentMatch,
+
+        # Regular expression that no line may match.
+        [Parameter(Mandatory, ParameterSetName = 'NotContentMatch')]
+        [string]$NotContentMatch,
+
+        [Parameter(Position = 2)]
+        [string]$Property
     )
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        $name = Split-Path -Path $Target -Leaf
 
-    $name = Split-Path -Path $Target -Leaf
-    $params = Get-PoshspecParam -TestName File -TestExpression {'$Target'} -FriendlyName $name @PSBoundParameters
+        $pattern = if ($ContentMatch) { $ContentMatch } else { $NotContentMatch }
+        if ($pattern) {
+            if ($Property) { throw "File '$Target': -ContentMatch and -NotContentMatch cannot be combined with a property." }
+            $bound = @{ Target = $Target; Because = $PSBoundParameters['Because'] }
+            $bound[$(if ($ContentMatch) { 'Match' } else { 'NotMatch' })] = $pattern
+            Invoke-PoshspecTest -Keyword 'File content of' -BoundParameters $bound -FriendlyName $name -AsValue -Getter {
+                param($Bound)
+                $file = Get-PoshspecItem -Path $Bound.Target
+                Get-Content -LiteralPath $file.PSPath -ErrorAction Stop
+            }
+            return
+        }
 
-    Invoke-PoshspecExpression @params
+        Invoke-PoshspecTest -Keyword File -BoundParameters $PSBoundParameters -FriendlyName $name -Getter {
+            param($Bound)
+            Get-PoshspecItem -Path $Bound.Target
+        }
+    }
 }

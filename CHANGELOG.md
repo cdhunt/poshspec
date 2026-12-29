@@ -1,5 +1,35 @@
 # ChangeLog
 
+## [3.0.0] - Unreleased
+
+Rebuilt for PowerShell 7 and Pester 6. Existing specs must be changed; the README has a table of old and new syntax.
+
+### Changed
+
+* **Breaking:** Requires PowerShell 7.4 and Pester 6.3.0 or later.
+* **Breaking:** Keywords take an operator parameter (`-Be`, `-NotBe`, `-Match`, `-NotMatch`, `-BeGreaterThan`, `-BeLessThan`, `-NotExist`) instead of a `{ Should ... }` block. There is no case-sensitive comparison.
+* **Breaking:** Property paths no longer run code, so method calls such as `ToString()` and `Where({...})` do not work. Use an assertion in an `It` block instead.
+* **Breaking:** `Package` reads the installed programs from the registry, because PowerShell 7 has no package provider for them. It does not find NuGet or PowerShell packages.
+* **Breaking:** `WebSite` and `AppPool` always use the `IISAdministration` module.
+* A missing resource or property fails every comparison. Version 2 passed `Should -Not -Be` for a missing resource.
+* An error such as "access denied" fails the test with that error, instead of looking like a missing resource.
+* `Http` can test error statuses such as 404. `BaseResponse` and `Headers` have the types that PowerShell 7 uses.
+* `LocalGroup` finds only local groups, not domain groups.
+* `SecurityOption` returns text values without the quotes around them.
+* `UserRightsAssignment` fails only its own test when not run as Administrator, instead of the whole file.
+* `Build.ps1` no longer uses psake or changes the version number. It publishes with PSResourceGet.
+
+### Added
+
+* Assertions for use in any `It` block: `Should-BePresent`, `Should-BeAbsent`, `Should-HaveProperty`, `Should-NotHaveProperty` and `Should-HaveValue`.
+* `-Because` on every keyword, and `-ContentMatch` and `-NotContentMatch` on `File`.
+* An optional property on `File`, `Folder`, `Hotfix`, `DnsHost`, `LocalGroup` and `Share`.
+* Tests run on GitHub Actions.
+
+### Fixed
+
+* Names that contain quotes, `$` or other special characters.
+
 ## [2.2.8] - 2019-10-21
 
 ### Fixed

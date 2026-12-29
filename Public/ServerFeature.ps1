@@ -1,63 +1,46 @@
-
- <#
+<#
 .SYNOPSIS
-    Test if a Windows feature is installed.
+    Test a Windows Server feature.
 .DESCRIPTION
-    Test if a Windows feature is installed.
+    Test that a feature is installed, or test one of its properties. An operator without a property tests Installed.
+    Get-WindowsFeature is only available on Windows Server, so this keyword fails on Windows client.
 
-    Note that this function uses 'Get-WindowsFeature' to retrieve the list of features installed.
-    This cmdlet does not work on a desktop operating system to retieve the list of locally installed
-    features and as such is not supported on the desktop.
+    Without an operator the test passes if the feature is installed. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    The Windows feature name to test for
+    The name of the Windows feature.
 .PARAMETER Property
-    The optional property on the feature to test for. If not specified, will default to the 'Installed' property.
-.PARAMETER Should
-    A Script Block defining a Pester Assertion.
+    The property to test. Defaults to Installed.
 .EXAMPLE
-    ServerFeature Web-Server { Should be $true }
+    ServerFeature Web-Server
 .EXAMPLE
-    ServerFeature TelnetClient { Should Be $false }
+    ServerFeature Telnet-Client -NotExist
 .EXAMPLE
-    ServerFeature Web-Server InstallState { Should Be 'Installed' }
+    ServerFeature Web-Server -Be $true
 .EXAMPLE
-    ServerFeature Remote-Access InstallState { Should Be 'Available' }
-.NOTES
-    Assertions: Be, BeNullOrEmpty
+    ServerFeature Remote-Access InstallState -Be Available
 #>
-   function ServerFeature {
-    [CmdletBinding(DefaultParameterSetName='prop')]
+function ServerFeature {
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1)]
+        [Parameter(Mandatory, Position = 1)]
         [string]$Target,
 
-        [Parameter(Position=2, ParameterSetName='prop')]
+        [Parameter(Position = 2)]
         [ValidateSet('BestPracticesModelId', 'DependsOn', 'Depth', 'DisplayName', 'FeatureType', 'Installed', 'InstallState',
             'Name', 'Notification', 'Parent', 'Path', 'ServerComponentDescriptor', 'SubFeatures', 'SystemService')]
-        [string]$Property = 'Installed',
-
-        [Parameter(Mandatory, Position=2, ParameterSetName='noprop')]
-        [Parameter(Mandatory, Position=3, ParameterSetName='prop')]
-        [scriptblock]$Should
+        [string]$Property
     )
-
-    if (-not $PSBoundParameters.ContainsKey('Property')) {
-        $Property = 'Installed'
-        $PSBoundParameters.Add('Property', $Property)
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        Invoke-PoshspecTest -Keyword ServerFeature -BoundParameters $PSBoundParameters -DefaultProperty Installed -Getter {
+            param($Bound)
+            $ProgressPreference = 'SilentlyContinue'
+            Import-PoshspecCommand -Name Get-WindowsFeature -Module ServerManager -Hint 'It is only available on Windows Server.'
+            $feature = Get-WindowsFeature -Name $Bound.Target -ErrorAction Stop
+            # Features that are known but not installed are returned too. They only count when their properties are tested.
+            if ($Bound.Property -or (Get-PoshspecOperator -BoundParameters $Bound)) { $feature }
+            else { $feature | Where-Object Installed }
+        }
     }
-
-    # Wrapping 'Get-WindowsFeature' in a function so the progress bar can be supressed
-    function GetFeature([string]$Name) {
-        $progPref = $ProgressPreference
-        $ProgressPreference = 'SilentlyContinue'
-        $f = Get-WindowsFeature -Name $Name -ErrorAction SilentlyContinue
-        $ProgressPreference = $progPref
-        $f
-    }
-
-    $expression = { GetFeature -Name $Target }
-
-    $params = Get-PoshspecParam -TestName ServerFeature -TestExpression $expression @PSBoundParameters
-
-    Invoke-PoshspecExpression @params
 }

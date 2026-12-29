@@ -1,27 +1,26 @@
 <#
 .SYNOPSIS
-    Test a Security Option.
+    Test a security option.
 .DESCRIPTION
-    Test the setting of a particular security option.
+    Test the setting of a security option in the local security policy. Must run as Administrator.
+    An option that is not configured has the value $null.
+
+    Without an operator the test passes if a setting is returned. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan and -BeLessThan. Add -Because to give a reason.
 .PARAMETER Target
-    Specifies the category of the security option.
-.PARAMETER Should 
-    A Script Block defining a Pester Assertion.       
+    The name of the security option.
 .EXAMPLE
-    SecurityOption 'Accounts: Administrator account status' { Should -Be Disabled }
+    SecurityOption 'Accounts: Administrator account status' -Be Disabled
 .EXAMPLE
-    SecurityOption 'Domain member: Maximum machine account password age' { Should -Be 30 }
+    SecurityOption 'Domain member: Maximum machine account password age' -Be 30
 .EXAMPLE
-    SecurityOption 'Accounts: Block Microsoft accounts' { Should -Be $null }
-.NOTES
-    Assertions: Be, BeExactly, Match, MatchExactly
+    SecurityOption 'Accounts: Block Microsoft accounts' -Be $null
 #>
- 
 function SecurityOption {
-    [CmdletBinding(DefaultParameterSetName = "Default")]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
         [Parameter(Mandatory, Position = 1)]
-        [Alias("Category")]
+        [Alias('Category')]
         [ValidateSet(
             "Accounts: Administrator account status",
             "Accounts: Block Microsoft accounts",
@@ -120,84 +119,13 @@ function SecurityOption {
             "User Account Control: Switch to the secure desktop when prompting for elevation",
             "User Account Control: Virtualize file and registry write failures to per user locations"
         )]
-        [string]
-        $Target,
-        
-        [Parameter(Mandatory, Position = 2)]
-        [scriptblock]
-        $Should
+        [string]$Target
     )
-    function GetSecurityPolicy([string]$Category) {
-
-        function Get-PolicyOptionData {
-            [OutputType([hashtable])]
-            [CmdletBinding()]
-            Param
-            (
-                [Parameter(Mandatory = $true)]
-                [Microsoft.PowerShell.DesiredStateConfiguration.ArgumentToConfigurationDataTransformation()]
-                [hashtable]
-                $FilePath
-            )
-            return $FilePath
-        }
-
-        $securityOptionData = Get-PolicyOptionData -FilePath $("$PSScriptRoot\SecurityOptionData.psd1").Normalize()
-        
-        $SecurityOption = $securityOptionData[$Category]
-
-        If ($SecurityOption) {
-
-            $SecurityPolicyFilePath = Join-Path -Path $env:temp -ChildPath 'SecurityPolicy.inf'
-            secedit.exe /export /cfg $SecurityPolicyFilePath /areas 'SECURITYPOLICY' | Out-Null
-    
-            $policyConfiguration = @{ }
-
-            switch -regex -file $SecurityPolicyFilePath {
-                "^\[(.+)\]" {
-                    # Section
-                    $section = $matches[1]
-                    $policyConfiguration[$section] = @{ }
-                }
-                "(.+?)\s*=(.*)" {
-                    # Key
-                    $name, $value = $matches[1..2] -replace "\*"
-                    $policyConfiguration[$section][$name] = $value.Trim()
-                }
-            }
-
-            $soSection = $SecurityOption.Section
-            $soOptions = $SecurityOption.Option
-            $soValue = $SecurityOption.Value                
-
-            $soResultValue = $policyConfiguration.$soSection.$soValue
-
-            If ($soResultValue) {
-
-                If ($soOptions.GetEnumerator().Name -ne 'String') {
-                    $soResult = ($soOptions.GetEnumerator() | Where-Object { $_.Value -eq $soResultValue }).Name
-                } 
-                Else {
-                    $soOptionsValue = ($soOptions.GetEnumerator() | Where-Object { $_.Name -eq 'String' }).Value
-                    $soResult = $soResultValue -Replace "^$soOptionsValue", ''
-                }
-            }
-            Else {
-                $soResult = $null
-            }
-
-            Return $soResult
-        }
-        Else {
-            Throw "The security option $Category was not found."
+    dynamicparam { Get-PoshspecOperatorParameter }
+    end {
+        Invoke-PoshspecTest -Keyword SecurityOption -BoundParameters $PSBoundParameters -AsValue -Getter {
+            param($Bound)
+            Get-PoshspecSecurityOption -Name $Bound.Target
         }
     }
-
-    # Modify the target string to match what is in the SecurityOptionData.psd1 file
-    $Category = $Target.Replace(':','').Replace(' ','_')
-
-    $Expression = { GetSecurityPolicy -Category '$Category' }
-    $Params = Get-PoshspecParam -TestName SecurityOption -TestExpression $Expression @PSBoundParameters
-
-    Invoke-PoshspecExpression @Params
 }

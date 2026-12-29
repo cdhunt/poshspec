@@ -1,0 +1,21 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pester
+        shell: pwsh
+        run: Install-PSResource -Name Pester -Version '[6.3.0,7.0.0)' -TrustRepository
+      - name: Build and test
+        shell: pwsh
+        run: ./Build.ps1 -Task Test

@@ -1,43 +1,40 @@
- <#
+<#
 .SYNOPSIS
-    Test for installed package.
+    Test an installed program by its exact name.
 .DESCRIPTION
-    Test that a specified package is installed.
+    Test that a program is installed, or test one of its properties. Reads the machine and user uninstall registry keys,
+    because PowerShell 7 has no package provider for installed programs. NuGet and PowerShell packages are not included.
+
+    Without an operator the test passes if the program is installed. The operators are -Be, -NotBe, -Match, -NotMatch,
+    -BeGreaterThan, -BeLessThan and -NotExist. Add -Because to give a reason.
 .PARAMETER Target
-    Specifies the Display Name of the package to search for.
+    The display name of the program. Wildcards are allowed; the first match is used.
 .PARAMETER Property
-    Specifies an optional property to test for on the package. 
-.PARAMETER Should 
-    A Script Block defining a Pester Assertion.
+    An optional property to test: Name, Version, or any value of the uninstall registry key.
 .EXAMPLE
-    package 'Microsoft Visual Studio Code' { should not BeNullOrEmpty }
+    Package 'Microsoft Visual Studio Code'
 .EXAMPLE
-    package 'Microsoft Visual Studio Code' version { should be '1.1.0' }
+    Package 'Microsoft Visual Studio Code' Version -Be 1.1.0
 .EXAMPLE
-    package 'NonExistentPackage' { should BeNullOrEmpty } 
-.NOTES
-    Assertions: Be, BeNullOrEmpty
-#> 
-  
+    Package NonExistentPackage -NotExist
+#>
 function Package {
-    [CmdletBinding(DefaultParameterSetName="Default")]
+    [CmdletBinding(DefaultParameterSetName = 'Exist')]
     param(
-        [Parameter(Mandatory, Position=1,ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=1,ParameterSetName="Property")]
+        [Parameter(Mandatory, Position = 1)]
         [Alias('Name')]
         [string]$Target,
-        
-        [Parameter(Position=2,ParameterSetName="Property")]
-        [string]$Property,
-        
-        [Parameter(Mandatory, Position=2,ParameterSetName="Default")]
-        [Parameter(Mandatory, Position=3,ParameterSetName="Property")]
-        [scriptblock]$Should
+
+        [Parameter(Position = 2)]
+        [string]$Property
     )
-     
-    $expression = {Get-Package -Name "$Target" -ErrorAction SilentlyContinue | Select-Object -First 1}
-    
-    $params = Get-PoshspecParam -TestName Package -TestExpression $expression @PSBoundParameters
-    
-    Invoke-PoshspecExpression @params
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+    end {
+        Invoke-PoshspecTest -Keyword Package -BoundParameters $PSBoundParameters -Getter {
+            param($Bound)
+            Get-PoshspecInstalledProgram -IncludeUser |
+                Where-Object { $_.DisplayName -eq $Bound.Target -or $_.DisplayName -like $Bound.Target } |
+                Select-Object -First 1 -Property *, @{ n = 'Name'; e = 'DisplayName' }, @{ n = 'Version'; e = 'DisplayVersion' }
+        }
+    }
 }
