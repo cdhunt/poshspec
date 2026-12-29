@@ -1,6 +1,6 @@
 # ChangeLog
 
-## [3.0.0] - Unreleased
+## [3.0.0] - 2026-12-29
 
 Rebuilt for PowerShell 7 and Pester 6. Existing specs must be changed; the README has a table of old and new syntax.
 
