@@ -115,6 +115,6 @@ See the [changelog](CHANGELOG.md) for other changes in behavior.
 To publish a version to the PowerShell Gallery:
 
 1. Set the version in `poshspec.psd1` and its release date in `CHANGELOG.md`, and push the commit.
-2. Push a tag with the same version: `git tag v3.0.0`, then `git push fork v3.0.0`. `fork` is the remote for `cdhunt/poshspec`.
+2. Push a tag with the same version: `git tag v3.0.0`, then `git push origin v3.0.0`. `origin` is the remote for `cdhunt/poshspec`.
 
 The [Publish workflow](.github/workflows/publish.yml) checks the version, runs all tests, and then publishes. It uses the API key in the repository secret `NUGETAPIKEY`.

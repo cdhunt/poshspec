@@ -1,6 +1,6 @@
 name: Publish
 
-# Publishes to the PowerShell Gallery when a version tag is pushed: git tag v3.0.0, then git push fork v3.0.0.
+# Publishes to the PowerShell Gallery when a version tag is pushed: git tag v3.0.0, then git push origin v3.0.0.
 # Needs the repository secret NUGETAPIKEY, an API key of the PowerShell Gallery that may push poshspec.
 on:
   push:
