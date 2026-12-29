@@ -94,6 +94,20 @@ It 'runs the time service' {
 
 They are `Should-BePresent`, `Should-BeAbsent`, `Should-HaveProperty`, `Should-NotHaveProperty` and `Should-HaveValue`. Write `Get-Service` in full here, because `Service` is a poshspec keyword.
 
+## Tests in YAML, TOML, JSON or PSD1
+The same tests can be data instead of a script:
+
+```yaml
+Describe: Web server
+Tests:
+  - Service: w32time
+    Be: Running
+  - Service: Telnet
+    NotExist: true
+```
+
+Run it with `Invoke-Poshspec ./web.yaml`, or use `Import-PoshspecTest` in a normal spec. This needs the module `Import-ConfigData`. See [Tests in data files](docs/data-files.md).
+
 ## Plugins
 Plugins are separate modules with more keywords:
 
@@ -122,7 +136,7 @@ Version 3 does not accept `{ Should ... }` blocks. Replace the block with an ope
 See the [changelog](CHANGELOG.md) for other changes in behavior.
 
 ## Building
-`./Build.ps1 -Task Test` builds poshspec and the plugins to `Release` and tests those copies. GitHub Actions runs the same tests on every push.
+`./Build.ps1 -Task Test` builds poshspec and the plugins to `Release` and tests those copies. The tests need the module `Import-ConfigData`. GitHub Actions runs the same tests on every push.
 
 To publish a version to the PowerShell Gallery:
 

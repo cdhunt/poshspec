@@ -1,5 +1,11 @@
 # ChangeLog
 
+## [3.3.0] - Unreleased
+
+### Added
+
+* Tests can be written in YAML, TOML, JSON and PSD1 files. `Invoke-Poshspec` runs such a file, and `Import-PoshspecTest` uses it in a spec. This needs the module `Import-ConfigData`, which is not installed with poshspec. See [Tests in data files](https://github.com/cdhunt/poshspec/blob/main/docs/data-files.md).
+
 ## [3.2.0] - 2026-12-29
 
 ### Added

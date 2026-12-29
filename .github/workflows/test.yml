@@ -23,6 +23,9 @@ jobs:
       - name: Install Pester
         shell: pwsh
         run: Install-PSResource -Name Pester -Version '[6.3.0,7.0.0)' -TrustRepository
+      - name: Install Import-ConfigData
+        shell: pwsh
+        run: Install-PSResource -Name Import-ConfigData -Version '[0.2.1.2,1.0.0)' -TrustRepository
       - name: Build and test
         shell: pwsh
         run: ./Build.ps1 -Task Test

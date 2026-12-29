@@ -15,6 +15,7 @@ Doesn't PowerShell DSC, or your deployment tool, already make sure of this? Yes,
 - [Getting started](getting-started.md): install poshspec and run your first tests
 - [Writing tests](writing-tests.md): operators, properties, and what makes a test pass or fail
 - [Assertions](assertions.md): test anything that has no keyword
+- [Data files](data-files.md): write the tests in YAML, TOML, JSON or PSD1
 - [Linux](linux.md): what works there
 - [Upgrading from version 2](../README.md#upgrading-from-version-2)
 

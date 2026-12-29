@@ -25,6 +25,12 @@ LINUX
     File, Folder, Http, Ping, RunningProcess, TcpPort and Volume work on Linux. The other keywords fail there, also
     with -NotExist.
 
+DATA FILES
+    Tests can also be in a YAML, TOML, JSON or PSD1 file. Run it with Invoke-Poshspec, or use Import-PoshspecTest in a
+    spec. This needs the module Import-ConfigData.
+
+        Invoke-Poshspec ./web.yaml
+
 ASSERTIONS
     These work in any It block, with an object from the pipeline: Should-BePresent, Should-BeAbsent,
     Should-HaveProperty, Should-NotHaveProperty and Should-HaveValue.

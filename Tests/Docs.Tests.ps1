@@ -75,4 +75,26 @@ Describe 'Documentation' {
         "$($result.Containers.ErrorRecord)" | Should-Be ''
         $result.TotalCount | Should-BeGreaterThan 0
     }
+
+    It 'docs/data-files.md has the same tests in every format' {
+        $text = (Get-Content "$docs/data-files.md" -Raw).Replace("`r", '')
+        $names = foreach ($format in 'powershell', 'yaml', 'toml', 'json', 'psd1') {
+            $example = [regex]::Matches($text, "(?ms)^``````$format\n(.*?)^``````").ForEach({ $_.Groups[1].Value }) | Where-Object { $_ -match 'Web server' }
+            @($example).Count | Should-Be 1
+            $configuration = @{ Run = @{ SkipRun = $true; PassThru = $true }; Output = @{ Verbosity = 'None' } }
+            if ($format -eq 'powershell') {
+                $configuration.Run.Path = Join-Path $TestDrive 'Web.Tests.ps1'
+                Set-Content $configuration.Run.Path $example
+                $result = Invoke-Pester -Configuration $configuration
+            }
+            else {
+                Set-Content "$TestDrive/web.$format" $example
+                $result = Invoke-Poshspec "$TestDrive/web.$format" -Configuration $configuration
+            }
+            $result.TotalCount | Should-Be 3
+            # 10GB is a number in PowerShell and PSD1, and text in the other formats.
+            $result.Tests.ExpandedPath -replace '10GB', 10GB -join "`n"
+        }
+        $names | Select-Object -Unique | Should-BeString $names[0]
+    }
 }

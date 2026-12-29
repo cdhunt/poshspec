@@ -1,6 +1,6 @@
 @{
     RootModule           = 'poshspec.psm1'
-    ModuleVersion        = '3.2.0'
+    ModuleVersion        = '3.3.0'
     GUID                 = '9acd212e-b24a-4eea-b29c-684d3b797225'
     Author               = 'Chris Hunt'
     CompanyName          = 'Ticketmaster'
@@ -48,6 +48,10 @@
         'Assert-HaveValue'
         'Assert-NotHaveProperty'
 
+        # Tests in YAML, TOML, JSON and PSD1 files
+        'Import-PoshspecTest'
+        'Invoke-Poshspec'
+
         # For plugin modules. Do not break these: plugins have their own releases.
         'Get-PoshspecOperatorParameter'
         'Invoke-PoshspecTest'
@@ -64,7 +68,7 @@
 
     PrivateData          = @{
         PSData = @{
-            Tags       = @('Pester', 'Infrastructure', 'Testing', 'Windows', 'Linux', 'PSEdition_Core')
+            Tags       = @('Pester', 'Infrastructure', 'Testing', 'Windows', 'Linux', 'YAML', 'TOML', 'JSON', 'PSEdition_Core')
             ProjectUri = 'https://github.com/cdhunt/poshspec'
         }
     }

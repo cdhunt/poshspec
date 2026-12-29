@@ -54,6 +54,7 @@ Everything else is normal Pester. You can use `Context`, tags, and your own `It`
 ## Next
 
 - [Writing tests](writing-tests.md) explains the operators.
+- [Data files](data-files.md) shows how to write tests in YAML, TOML, JSON or PSD1.
 - The [list of keywords](README.md#keywords) shows what you can test.
 - [poshspecdemo.ps1](../poshspecdemo.ps1) has more examples in one file.
 - `Get-Help Service -Full` shows the help for a keyword in PowerShell.
