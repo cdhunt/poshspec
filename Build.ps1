@@ -34,6 +34,10 @@ function Invoke-Build {
 
 function Invoke-Test {
     $manifest = Join-Path $output 'poshspec.psd1'
+    if ($IsWindows -and -not (Test-Path HKCU:\Software\Pester)) {
+        # Pester creates this key for TestRegistry. Parallel first runs would collide on it.
+        $null = New-Item HKCU:\Software\Pester -WhatIf:$false
+    }
     $results = Get-ChildItem (Join-Path $PSScriptRoot 'Tests') -Filter *.Tests.ps1 | ForEach-Object -ThrottleLimit 4 -Parallel {
         $env:POSHSPEC_MANIFEST = $using:manifest
         $code = '& { param($Path) Import-Module Pester -MinimumVersion 6.3.0; Invoke-Pester -Path $Path -CI:$false -Output Normal; exit $LASTEXITCODE }'

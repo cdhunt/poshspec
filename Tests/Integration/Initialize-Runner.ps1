@@ -13,8 +13,9 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
 
 if ($IsLinux) {
     # A process with a known name, and a web server.
-    Copy-Item /bin/sleep /tmp/poshspecd
-    Start-Process nohup -ArgumentList '/tmp/poshspecd', '3600' -RedirectStandardOutput /dev/null
+    Set-Content /tmp/poshspecd '#!/bin/bash', 'while true; do sleep 60; done'
+    chmod +x /tmp/poshspecd
+    Start-Process nohup -ArgumentList '/tmp/poshspecd' -RedirectStandardOutput /dev/null
     $null = New-Item /tmp/poshspec-web -ItemType Directory
     Set-Content /tmp/poshspec-web/index.html '<h1>poshspec</h1>'
     Start-Process nohup -ArgumentList 'python3', '-m', 'http.server', '8080', '--directory', '/tmp/poshspec-web' -RedirectStandardOutput /dev/null

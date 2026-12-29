@@ -84,7 +84,32 @@ Describe 'Security policy export' -Skip:(-not $IsWindows) {
     }
 }
 
+Describe 'TcpPort ping' -Skip:(-not $IsWindows) {
+    It 'tests the ping without the port, because Test-NetConnection skips it otherwise' {
+        (Invoke-Spec {
+            Describe d {
+                BeforeAll {
+                    Mock Test-NetConnection -ModuleName poshspec { [PSCustomObject]@{ PingSucceeded = -not $PSBoundParameters.ContainsKey('Port') } }
+                }
+                TcpPort localhost 80 PingSucceeded -Be $true
+            }
+        }).Result | Should-Be 'Passed'
+    }
+}
+
 Describe 'Linux' -Skip:$IsWindows {
+    It 'finds a port that only listens on IPv4' {
+        $listener = [System.Net.Sockets.TcpListener]::new([ipaddress]::Loopback, 0)
+        $listener.Start()
+        try {
+            (Invoke-Spec -Data @{ Port = $listener.LocalEndpoint.Port } {
+                param($Port)
+                Describe d { TcpPort localhost $Port TcpTestSucceeded -Be $true }
+            }).Result | Should-Be 'Passed'
+        }
+        finally { $listener.Stop() }
+    }
+
     It 'fails every Windows-only keyword, also with -NotExist' {
         $tests = Invoke-Spec {
             Describe d {

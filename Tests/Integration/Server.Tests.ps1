@@ -7,6 +7,7 @@ BeforeDiscovery {
     . $PSScriptRoot\..\Setup.ps1
     # Read the expected value in a different way than the keyword does.
     $administrator = (Get-LocalUser | Where-Object { "$($_.SID)" -like 'S-1-5-21-*-500' }).Name
+    $bindings = ([xml](Get-Content C:\Windows\System32\inetsrv\config\applicationHost.config)).SelectNodes('//site[@name="Default Web Site"]/bindings/binding').Count
 }
 BeforeAll { . $PSScriptRoot\..\Setup.ps1 }
 
@@ -38,6 +39,7 @@ Describe 'UserRightsAssignment' {
     UserRightsAssignment ByRight SeTrustedCredManAccessPrivilege -Be $null
     UserRightsAssignment ByAccount BUILTIN\Administrators -Match SeBackupPrivilege
     UserRightsAssignment ByAccount BUILTIN\Administrators -NotMatch SeTcbPrivilege
+    UserRightsAssignment ByAccount BUILTIN\Guests -NotMatch SeBackupPrivilege
 }
 
 Describe 'ServerFeature' {
@@ -53,7 +55,7 @@ Describe 'WebSite' {
     WebSite 'Default Web Site'
     WebSite 'Default Web Site' -Be Started
     WebSite 'Default Web Site' Name -Be 'Default Web Site'
-    WebSite 'Default Web Site' Bindings.Count -Be 1
+    WebSite 'Default Web Site' Bindings.Count -Be $bindings
     WebSite 'Default Web Site' 'Bindings[0].Protocol' -Be http
     WebSite 'Default Web Site' 'Applications["/"].Path' -Be /
     WebSite NoSuchSite -NotExist

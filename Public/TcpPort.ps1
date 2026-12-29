@@ -47,7 +47,10 @@ function TcpPort {
             }
 
             $ProgressPreference = 'SilentlyContinue'
-            Test-NetConnection -ComputerName $Bound.Target -Port $Bound.Qualifier -WarningAction SilentlyContinue -ErrorAction Stop
+            $test = @{ ComputerName = $Bound.Target }
+            # With a port, Test-NetConnection only sends a ping if the port is closed.
+            if ($Bound.Property -notin 'PingSucceeded', 'PingReplyDetails') { $test.Port = $Bound.Qualifier }
+            Test-NetConnection @test -WarningAction SilentlyContinue -ErrorAction Stop
         }
     }
 }

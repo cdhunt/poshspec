@@ -12,55 +12,6 @@ namespace PS_LSA
     using System.Security.Principal;
     using LSA_HANDLE = IntPtr;
 
-    public enum Rights
-    {
-        SeTrustedCredManAccessPrivilege,      // Access Credential Manager as a trusted caller
-        SeNetworkLogonRight,                  // Access this computer from the network
-        SeTcbPrivilege,                       // Act as part of the operating system
-        SeMachineAccountPrivilege,            // Add workstations to domain
-        SeIncreaseQuotaPrivilege,             // Adjust memory quotas for a process
-        SeInteractiveLogonRight,              // Allow log on locally
-        SeRemoteInteractiveLogonRight,        // Allow log on through Remote Desktop Services
-        SeBackupPrivilege,                    // Back up files and directories
-        SeChangeNotifyPrivilege,              // Bypass traverse checking
-        SeSystemtimePrivilege,                // Change the system time
-        SeTimeZonePrivilege,                  // Change the time zone
-        SeCreatePagefilePrivilege,            // Create a pagefile
-        SeCreateTokenPrivilege,               // Create a token object
-        SeCreateGlobalPrivilege,              // Create global objects
-        SeCreatePermanentPrivilege,           // Create permanent shared objects
-        SeCreateSymbolicLinkPrivilege,        // Create symbolic links
-        SeDebugPrivilege,                     // Debug programs
-        SeDenyNetworkLogonRight,              // Deny access this computer from the network
-        SeDenyBatchLogonRight,                // Deny log on as a batch job
-        SeDenyServiceLogonRight,              // Deny log on as a service
-        SeDenyInteractiveLogonRight,          // Deny log on locally
-        SeDenyRemoteInteractiveLogonRight,    // Deny log on through Remote Desktop Services
-        SeEnableDelegationPrivilege,          // Enable computer and user accounts to be trusted for delegation
-        SeRemoteShutdownPrivilege,            // Force shutdown from a remote system
-        SeAuditPrivilege,                     // Generate security audits
-        SeImpersonatePrivilege,               // Impersonate a client after authentication
-        SeIncreaseWorkingSetPrivilege,        // Increase a process working set
-        SeIncreaseBasePriorityPrivilege,      // Increase scheduling priority
-        SeLoadDriverPrivilege,                // Load and unload device drivers
-        SeLockMemoryPrivilege,                // Lock pages in memory
-        SeBatchLogonRight,                    // Log on as a batch job
-        SeServiceLogonRight,                  // Log on as a service
-        SeSecurityPrivilege,                  // Manage auditing and security log
-        SeRelabelPrivilege,                   // Modify an object label
-        SeSystemEnvironmentPrivilege,         // Modify firmware environment values
-        SeManageVolumePrivilege,              // Perform volume maintenance tasks
-        SeProfileSingleProcessPrivilege,      // Profile single process
-        SeSystemProfilePrivilege,             // Profile system performance
-        SeUnsolicitedInputPrivilege,          // "Read unsolicited input from a terminal device"
-        SeUndockPrivilege,                    // Remove computer from docking station
-        SeAssignPrimaryTokenPrivilege,        // Replace a process level token
-        SeRestorePrivilege,                   // Restore files and directories
-        SeShutdownPrivilege,                  // Shut down the system
-        SeSyncAgentPrivilege,                 // Synchronize directory service data
-        SeTakeOwnershipPrivilege              // Take ownership of files or other objects
-    }
-
     [StructLayout(LayoutKind.Sequential)]
     struct LSA_OBJECT_ATTRIBUTES
     {
@@ -192,12 +143,12 @@ namespace PS_LSA
             throw new Win32Exception(Win32Sec.LsaNtStatusToWinError((int)ret));
         }
 
-        public Rights[] EnumerateAccountPrivileges(string account)
+        public string[] EnumerateAccountPrivileges(string account)
         {
             uint ret = 0;
             ulong count = 0;
             IntPtr privileges = IntPtr.Zero;
-            Rights[] rights = null;
+            string[] rights = null;
 
             using (Sid sid = new Sid(account))
             {
@@ -205,13 +156,14 @@ namespace PS_LSA
             }
             if (ret == 0)
             {
-                rights = new Rights[count];
+                rights = new string[count];
                 for (int i = 0; i < (int)count; i++)
                 {
                     LSA_UNICODE_STRING str = (LSA_UNICODE_STRING)Marshal.PtrToStructure(
                         IntPtr.Add(privileges, i * Marshal.SizeOf(typeof(LSA_UNICODE_STRING))),
                         typeof(LSA_UNICODE_STRING));
-                    rights[i] = (Rights)Enum.Parse(typeof(Rights), str.Buffer);
+                    // Kept as text: new Windows versions add rights that a fixed list would not know.
+                    rights[i] = str.Buffer;
                 }
                 Win32Sec.LsaFreeMemory(privileges);
                 return rights;
@@ -222,12 +174,12 @@ namespace PS_LSA
             throw new Win32Exception(Win32Sec.LsaNtStatusToWinError((int)ret));
         }
 
-        public string[] EnumerateAccountsWithUserRight(Rights privilege)
+        public string[] EnumerateAccountsWithUserRight(string privilege)
         {
             uint ret = 0;
             ulong count = 0;
             LSA_UNICODE_STRING[] rights = new LSA_UNICODE_STRING[1];
-            rights[0] = InitLsaString(privilege.ToString());
+            rights[0] = InitLsaString(privilege);
             IntPtr buffer = IntPtr.Zero;
             string[] accounts = null;
 
@@ -357,7 +309,7 @@ function Get-UserRightsGrantedToAccount {
             String Computer
         .OUTPUTS
             String Account
-            PS_LSA.Rights Right
+            String Right
         .LINK
             http://msdn.microsoft.com/en-us/library/ms721790.aspx
             http://msdn.microsoft.com/en-us/library/bb530716.aspx
@@ -444,7 +396,7 @@ function Get-AccountsWithUserRight {
         .PARAMETER Computer
             Specifies the name of the computer on which to run this cmdlet. If the input for this parameter is omitted, then the cmdlet runs on the local computer.
         .INPUTS
-            PS_LSA.Rights Right
+            String Right
             String Computer
         .OUTPUTS
             String Account
@@ -456,7 +408,7 @@ function Get-AccountsWithUserRight {
     [CmdletBinding()]
     param (
         [Parameter(Position=0, Mandatory=$true, ValueFromPipelineByPropertyName=$true, ValueFromPipeline=$true)]
-        [Alias('Privilege')] [PS_LSA.Rights[]] $Right,
+        [Alias('Privilege')] [String[]] $Right,
         [Parameter(ValueFromPipelineByPropertyName=$true, HelpMessage="Computer name")]
         [Alias('System','ComputerName','Host')][String] $Computer
     )
