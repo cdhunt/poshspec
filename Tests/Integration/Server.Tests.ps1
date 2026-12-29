@@ -1,7 +1,7 @@
 # Tests the keywords that need Administrator rights, IIS or Windows Server against the real system, without mocks.
 #
-# The "server" job in .github/workflows/test.yml runs this on a GitHub runner, after installing IIS and setting known
-# audit policies. Build.ps1 does not run it. The tests fail, rather than being skipped, when a requirement is missing.
+# The "integration" job in .github/workflows/test.yml runs this on a GitHub runner, after Initialize-Runner.ps1 has installed
+# IIS and set known audit policies. Build.ps1 does not run it. The tests fail, rather than being skipped, when a requirement is missing.
 
 BeforeDiscovery {
     . $PSScriptRoot\..\Setup.ps1
