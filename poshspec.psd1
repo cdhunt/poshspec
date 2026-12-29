@@ -1,6 +1,6 @@
 @{
     RootModule           = 'poshspec.psm1'
-    ModuleVersion        = '3.0.0'
+    ModuleVersion        = '3.1.0'
     GUID                 = '9acd212e-b24a-4eea-b29c-684d3b797225'
     Author               = 'Chris Hunt'
     CompanyName          = 'Ticketmaster'
