@@ -1,5 +1,7 @@
 # Create a keyword
 
+This is about adding a keyword to poshspec itself. To make your own module with keywords, see [Create a plugin](create-a-plugin.md).
+
 This example adds a keyword for scheduled tasks.
 
 ## 1. Write the function

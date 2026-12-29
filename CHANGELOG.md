@@ -1,5 +1,16 @@
 # ChangeLog
 
+## [3.2.0] - Unreleased
+
+### Added
+
+* Plugins: other modules can add their own keywords and assertions, with their own releases. `Invoke-PoshspecTest` and `Get-PoshspecOperatorParameter` are now public for this. See [Create a plugin](https://github.com/cdhunt/poshspec/blob/main/docs/create-a-plugin.md).
+* Three plugins, published as separate modules: `poshspec.Sql`, `poshspec.Azure` and `poshspec.Kubernetes`.
+
+### Fixed
+
+* A property path that reads a typed .NET dictionary, such as `Labels.app`, failed with an error.
+
 ## [3.1.0] - 2026-12-29
 
 ### Added

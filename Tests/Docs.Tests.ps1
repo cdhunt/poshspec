@@ -3,15 +3,15 @@
 BeforeDiscovery {
     . $PSScriptRoot/Setup.ps1
     $root = Split-Path $PSScriptRoot
-    $keywords = (Get-Command -Module poshspec -CommandType Function | Where-Object Name -NotLike 'Assert-*').Name
-    $pages = @(Get-Item "$root/README.md") + @(Get-ChildItem "$root/docs" -Filter *.md -Recurse) |
+    $keywords = (Get-Command -Module poshspec -CommandType Function | Where-Object Name -NotLike '*-*').Name
+    $pages = @(Get-Item "$root/README.md") + @(Get-ChildItem "$root/docs" -Filter *.md -Recurse) + @(Get-Item "$root/Plugins/*/README.md") |
         ForEach-Object { @{ Page = [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\', '/'); Path = $_.FullName } }
 }
 
 BeforeAll {
     . $PSScriptRoot/Setup.ps1
     $docs = Join-Path (Split-Path $PSScriptRoot) 'docs'
-    $keywords = (Get-Command -Module poshspec -CommandType Function | Where-Object Name -NotLike 'Assert-*').Name
+    $keywords = (Get-Command -Module poshspec -CommandType Function | Where-Object Name -NotLike '*-*').Name
 
     function Get-Example([string]$Path) {
         [regex]::Matches((Get-Content -LiteralPath $Path -Raw).Replace("`r", ''), '(?ms)^```powershell\n(.*?)^```') |
@@ -53,7 +53,8 @@ Describe 'Documentation' {
 
     # Lets Pester discover the examples, without running the tests. That is enough for PowerShell to check the
     # parameters of every keyword. Some examples use Windows variables such as $env:ProgramData.
-    It '<Page> has examples that use the keywords correctly' -ForEach $pages -Skip:(-not $IsWindows) {
+    # Plugins.Tests.ps1 does this for the plugins.
+    It '<Page> has examples that use the keywords correctly' -ForEach ($pages | Where-Object Page -NotLike 'Plugins/*') -Skip:(-not $IsWindows) {
         $examples = foreach ($example in Get-Example $Path) {
             $code = $example -replace '(?m)^Import-Module poshspec$'
             $commands = [System.Management.Automation.Language.Parser]::ParseInput($code, [ref]$null, [ref]$null).EndBlock.Statements |

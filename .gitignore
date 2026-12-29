@@ -1,5 +1,8 @@
 # Don't checkin this output dir
 Release/
 
+# Downloaded by Build.ps1
+Plugins/*/lib/
+
 .vscode/
 .swp/

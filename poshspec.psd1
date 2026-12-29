@@ -1,6 +1,6 @@
 @{
     RootModule           = 'poshspec.psm1'
-    ModuleVersion        = '3.1.0'
+    ModuleVersion        = '3.2.0'
     GUID                 = '9acd212e-b24a-4eea-b29c-684d3b797225'
     Author               = 'Chris Hunt'
     CompanyName          = 'Ticketmaster'
@@ -47,6 +47,10 @@
         'Assert-HaveProperty'
         'Assert-HaveValue'
         'Assert-NotHaveProperty'
+
+        # For plugin modules. Do not break these: plugins have their own releases.
+        'Get-PoshspecOperatorParameter'
+        'Invoke-PoshspecTest'
     )
     AliasesToExport      = @(
         'Should-BeAbsent'

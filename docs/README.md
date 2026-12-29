@@ -48,7 +48,20 @@ Doesn't PowerShell DSC, or your deployment tool, already make sure of this? Yes,
 | [Volume](keywords/Volume.md) | Volume | Windows, Linux |
 | [WebSite](keywords/WebSite.md) | IIS web site | Windows with IIS |
 
+## Plugins
+
+Plugins are separate modules with more keywords. Install and import the plugin, and poshspec is loaded with it.
+
+| Plugin | Tests |
+|---|---|
+| [poshspec.Sql](../Plugins/poshspec.Sql/README.md) | Connections to SQL Server |
+| [poshspec.Azure](../Plugins/poshspec.Azure/README.md) | Azure resources, with the Az modules |
+| [poshspec.Kubernetes](../Plugins/poshspec.Kubernetes/README.md) | Kubernetes resources |
+
+To find plugins of others, run `Find-PSResource -Tag poshspec-plugin`. To make your own, see [Create a plugin](create-a-plugin.md).
+
 ## Contributing
 
+- [Create a plugin](create-a-plugin.md)
 - [Create a keyword](create-a-keyword.md)
 - [Contributors](contributors.md)

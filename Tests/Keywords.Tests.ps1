@@ -52,7 +52,7 @@ BeforeAll {
 
 Describe 'Keywords' {
     It 'covers every keyword' {
-        $keywords = (Get-Command -Module poshspec -CommandType Function | Where-Object Name -NotLike 'Assert-*').Name | Sort-Object
+        $keywords = (Get-Command -Module poshspec -CommandType Function | Where-Object Name -NotLike '*-*').Name | Sort-Object
         ($allCases.Keyword | Sort-Object -Unique) -join ',' | Should-Be ($keywords -join ',')
     }
 

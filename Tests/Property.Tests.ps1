@@ -7,7 +7,11 @@ BeforeAll {
         Model        = [PSCustomObject]@{ Identity = 'Pool' }
         Applications = @{ '/' = [PSCustomObject]@{ Path = '/root' } }
         Bindings     = @([PSCustomObject]@{ Protocol = 'http' }, [PSCustomObject]@{ Protocol = 'https' })
+        Labels       = [System.Collections.Generic.Dictionary[string, string]]::new()
+        Settings     = @{ Keys = 'a value'; Other = 'b' }
     }
+    $sample.Labels.Add('app', 'web')
+    $sample.Labels.Add('App', 'other')
 }
 
 Describe 'Resolve-PoshspecProperty' {
@@ -18,6 +22,11 @@ Describe 'Resolve-PoshspecProperty' {
         @{ Path = 'Model.Identity'; Expected = 'Pool' }
         @{ Path = 'Applications["/"].Path'; Expected = '/root' }
         @{ Path = "Applications['/'].Path"; Expected = '/root' }
+        @{ Path = 'Labels.app'; Expected = 'web' }
+        @{ Path = 'Labels.App'; Expected = 'other' }
+        @{ Path = 'Labels["app"]'; Expected = 'web' }
+        @{ Path = 'Settings.keys'; Expected = 'a value' }
+        @{ Path = 'Settings.other'; Expected = 'b' }
         @{ Path = 'Bindings.Count'; Expected = 2 }
         @{ Path = 'Bindings[1].Protocol'; Expected = 'https' }
         @{ Path = 'Bindings.Protocol'; Expected = 'http https' }

@@ -2,6 +2,8 @@
 .SYNOPSIS
     Generates the Pester 'It' block for a keyword.
 .DESCRIPTION
+    Every keyword calls this, including the keywords of plugin modules. See docs/create-a-plugin.md.
+
     The generated test gets the object with the Getter and pipes it to one of the poshspec assertions.
     The It block is fixed code. Everything that varies is passed to it as data through -ForEach.
 .PARAMETER Keyword
@@ -22,6 +24,15 @@
 .PARAMETER CrossPlatform
     The keyword also works on Linux. Without this switch the test fails there, because a Getter that finds nothing on
     the wrong platform would make -NotExist pass.
+.PARAMETER Assertion
+    Script block that replaces the poshspec assertions, for a keyword with an assertion of its own. The objects from the
+    Getter are in $input, and the bound parameters are the argument.
+.PARAMETER Expectation
+    With Assertion: the end of the test name, after "should". For example: be newer than 7 days.
+.EXAMPLE
+    Invoke-PoshspecTest -Keyword Job -BoundParameters $PSBoundParameters -Getter { param($Bound) Get-Job $Bound.Target -ErrorAction Stop }
+
+    Used in the function Job of a plugin, this makes "Job backup State -Be Completed" work.
 #>
 function Invoke-PoshspecTest {
     [CmdletBinding()]
@@ -43,8 +54,14 @@ function Invoke-PoshspecTest {
 
         [switch]$AsValue,
 
-        [switch]$CrossPlatform
+        [switch]$CrossPlatform,
+
+        [scriptblock]$Assertion,
+
+        [string]$Expectation
     )
+
+    if ($Assertion -and -not $Expectation) { throw "${Keyword}: -Assertion needs an -Expectation for the test name." }
 
     $arguments = @{}
     foreach ($key in $BoundParameters.Keys) { $arguments[$key] = $BoundParameters[$key] }
@@ -58,7 +75,7 @@ function Invoke-PoshspecTest {
     $notExist = [bool]$arguments['NotExist']
     $property = $arguments['Property']
     if (-not $property -and $operator) { $property = $DefaultProperty }
-    if ($operator -and -not $property -and -not $AsValue) {
+    if ($operator -and -not $property -and -not $AsValue -and -not $Assertion) {
         throw "$Keyword '$($arguments.Target)': -$($operator.Name) needs a property to compare."
     }
 
@@ -69,11 +86,12 @@ function Invoke-PoshspecTest {
         $subject = "property '$property' for $subject"
         if ($arguments['Qualifier']) { $subject += " at '$($arguments.Qualifier)'" }
     }
-    $expectation = if ($operator) { "$($operator.Phrase) $(Format-PoshspecValue $operator.Expected)" }
-                   elseif ($notExist) { 'not exist' }
-                   else { 'exist' }
+    $outcome = if ($Assertion) { $Expectation }
+               elseif ($operator) { "$($operator.Phrase) $(Format-PoshspecValue $operator.Expected)" }
+               elseif ($notExist) { 'not exist' }
+               else { 'exist' }
     # Pester evaluates <...> in a test name as code unless it is escaped.
-    $name = "$Keyword $subject should $expectation" -replace '([<>])', '`$1'
+    $name = "$Keyword $subject should $outcome" -replace '([<>])', '`$1'
 
     $test = [PSCustomObject]@{
         Keyword    = $Keyword
@@ -85,6 +103,7 @@ function Invoke-PoshspecTest {
         NotExist   = $notExist
         NotFoundId = $NotFoundId
         AsValue    = [bool]$AsValue
+        Assertion  = $Assertion
         Because    = $arguments['Because']
     }
 
@@ -95,7 +114,10 @@ function Invoke-PoshspecTest {
 
         $resource = @(Get-PoshspecResource -Test $PoshspecTest)
 
-        if ($PoshspecTest.AsValue -and $PoshspecTest.Operator) {
+        if ($PoshspecTest.Assertion) {
+            $resource | & $PoshspecTest.Assertion $PoshspecTest.Arguments
+        }
+        elseif ($PoshspecTest.AsValue -and $PoshspecTest.Operator) {
             $resource | Should-HaveValue @comparison
         }
         elseif ($PoshspecTest.Property -and $PoshspecTest.NotExist) {

@@ -92,6 +92,15 @@ It 'runs the time service' {
 
 They are `Should-BePresent`, `Should-BeAbsent`, `Should-HaveProperty`, `Should-NotHaveProperty` and `Should-HaveValue`. Write `Get-Service` in full here, because `Service` is a poshspec keyword.
 
+## Plugins
+Plugins are separate modules with more keywords:
+
+- [poshspec.Sql](Plugins/poshspec.Sql/README.md) tests connections to SQL Server.
+- [poshspec.Azure](Plugins/poshspec.Azure/README.md) tests Azure resources, with the Az modules.
+- [poshspec.Kubernetes](Plugins/poshspec.Kubernetes/README.md) tests Kubernetes resources.
+
+You can publish your own, without a release of poshspec. See [Create a plugin](docs/create-a-plugin.md).
+
 ## Upgrading from version 2
 Version 3 does not accept `{ Should ... }` blocks. Replace the block with an operator:
 
@@ -111,11 +120,13 @@ Version 3 does not accept `{ Should ... }` blocks. Replace the block with an ope
 See the [changelog](CHANGELOG.md) for other changes in behavior.
 
 ## Building
-`./Build.ps1 -Task Test` builds the module to `Release\poshspec` and tests that copy. GitHub Actions runs the same tests on every push.
+`./Build.ps1 -Task Test` builds poshspec and the plugins to `Release` and tests those copies. GitHub Actions runs the same tests on every push.
 
 To publish a version to the PowerShell Gallery:
 
 1. Set the version in `poshspec.psd1` and its release date in `CHANGELOG.md`, and push the commit.
 2. Push a tag with the same version: `git tag v3.0.0`, then `git push origin v3.0.0`. `origin` is the remote for `cdhunt/poshspec`.
+
+A plugin in `Plugins` has its own version and changelog. Its tag starts with its name: `poshspec.Sql-v1.0.0`. Publish the version of poshspec that it requires first.
 
 The [Publish workflow](.github/workflows/publish.yml) checks the version, runs all tests, and then publishes. It uses the API key in the repository secret `NUGETAPIKEY`.

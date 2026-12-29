@@ -4,12 +4,17 @@
 .DESCRIPTION
     Meant to be called from a dynamicparam block. Every operator gets its own parameter set, so PowerShell
     itself rejects a call that combines two of them.
+.PARAMETER NotExist
+    Also add the -NotExist switch. Used by keywords for resources that can be absent.
+.EXAMPLE
+    dynamicparam { Get-PoshspecOperatorParameter -NotExist }
+
+    Adds the operators to a keyword.
 #>
 function Get-PoshspecOperatorParameter {
     [CmdletBinding()]
     [OutputType([System.Management.Automation.RuntimeDefinedParameterDictionary])]
     param(
-        # Also add the -NotExist switch. Used by keywords for resources that can be absent.
         [switch]$NotExist
     )
 

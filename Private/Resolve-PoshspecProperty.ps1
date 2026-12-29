@@ -22,8 +22,12 @@ function Resolve-PoshspecProperty {
 
     function Get-MemberValue($Object, [string]$Name) {
         if ($null -eq $Object) { return $notFound }
-        if ($Object -is [System.Collections.IDictionary] -and $Object.Contains($Name)) {
-            return [PSCustomObject]@{ Found = $true; Value = $Object[$Name] }
+        if ($Object -is [System.Collections.IDictionary]) {
+            # Not Contains(), because PowerShell cannot call that on a Dictionary[string, string]. And not .Keys, because
+            # that returns the value of an entry with the name Keys.
+            $keys = @($Object.get_Keys())
+            $key = @($keys -ceq $Name; $keys -eq $Name) | Select-Object -First 1
+            if ($null -ne $key) { return [PSCustomObject]@{ Found = $true; Value = $Object[$key] } }
         }
         $property = $Object.PSObject.Properties[$Name]
         if ($property) {

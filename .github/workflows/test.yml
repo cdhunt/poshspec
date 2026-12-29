@@ -58,3 +58,55 @@ jobs:
           $configuration.Run.Exit = $true
           $configuration.Output.Verbosity = 'Detailed'
           Invoke-Pester -Configuration $configuration
+
+  # Tests the plugins against a real SQL Server, a real Kubernetes cluster, and with the real Az modules against a
+  # stand-in for Azure.
+  plugins:
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: [poshspec.Sql, poshspec.Azure, poshspec.Kubernetes]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pester
+        shell: pwsh
+        run: Install-PSResource -Name Pester -Version '[6.3.0,7.0.0)' -TrustRepository
+      - name: Start SQL Server
+        if: matrix.plugin == 'poshspec.Sql'
+        shell: pwsh
+        run: |
+          $password = "Aa1!$([guid]::NewGuid())"
+          "::add-mask::$password"
+          docker run --detach --name sql --publish 1433:1433 --env ACCEPT_EULA=Y --env "MSSQL_SA_PASSWORD=$password" mcr.microsoft.com/mssql/server:2022-latest
+          $ready = $false
+          for ($i = 0; $i -lt 60 -and -not $ready; $i++) {
+              Start-Sleep -Seconds 2
+              $ready = [bool](docker logs sql 2>&1 | Select-String 'Recovery is complete')
+          }
+          if (-not $ready) { docker logs sql; throw 'SQL Server did not start.' }
+          'POSHSPEC_SQL_SERVER=127.0.0.1,1433', "POSHSPEC_SQL_PASSWORD=$password" >> $env:GITHUB_ENV
+      - name: Install the Az modules
+        if: matrix.plugin == 'poshspec.Azure'
+        shell: pwsh
+        run: |
+          Install-PSResource Az.Accounts -TrustRepository
+          Select-String -Path ./Plugins/poshspec.Azure/Public/*.ps1 -Pattern '-Module (Az\.\w+)' |
+              ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique |
+              ForEach-Object -ThrottleLimit 4 -Parallel { Install-PSResource $_ -TrustRepository -SkipDependencyCheck }
+      - name: Start Kubernetes
+        if: matrix.plugin == 'poshspec.Kubernetes'
+        shell: pwsh
+        run: |
+          ./Build.ps1
+          "POSHSPEC_KUBECONFIG=$(./Plugins/poshspec.Kubernetes/Tests/Integration/Start-Cluster.ps1)" >> $env:GITHUB_ENV
+      - name: Test the plugin
+        shell: pwsh
+        run: |
+          Import-Module Pester -MinimumVersion 6.3.0
+          $configuration = New-PesterConfiguration
+          $configuration.Run.Path = './Plugins/${{ matrix.plugin }}/Tests/Integration'
+          $configuration.Run.Exit = $true
+          $configuration.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $configuration
