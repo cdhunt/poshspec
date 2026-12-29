@@ -9,7 +9,7 @@
 .PARAMETER Target
     The path of the file.
 .PARAMETER Property
-    An optional property of the file to test, such as Length.
+    An optional property of the file to test, such as Length. On Linux also UnixMode, User and Group.
 .EXAMPLE
     File C:\inetpub\wwwroot\iisstart.htm
 .EXAMPLE
@@ -18,6 +18,8 @@
     File C:\inetpub\wwwroot\iisstart.htm Length -BeGreaterThan 0
 .EXAMPLE
     File C:\Temp\install.log -NotExist
+.EXAMPLE
+    File /etc/shadow UnixMode -Be '-rw-r-----'
 #>
 function File {
     [CmdletBinding(DefaultParameterSetName = 'Exist')]
@@ -46,7 +48,7 @@ function File {
             if ($Property) { throw "File '$Target': -ContentMatch and -NotContentMatch cannot be combined with a property." }
             $bound = @{ Target = $Target; Because = $PSBoundParameters['Because'] }
             $bound[$(if ($ContentMatch) { 'Match' } else { 'NotMatch' })] = $pattern
-            Invoke-PoshspecTest -Keyword 'File content of' -BoundParameters $bound -FriendlyName $name -AsValue -Getter {
+            Invoke-PoshspecTest -Keyword 'File content of' -CrossPlatform -BoundParameters $bound -FriendlyName $name -AsValue -Getter {
                 param($Bound)
                 $file = Get-PoshspecItem -Path $Bound.Target
                 Get-Content -LiteralPath $file.PSPath -ErrorAction Stop
@@ -54,7 +56,7 @@ function File {
             return
         }
 
-        Invoke-PoshspecTest -Keyword File -BoundParameters $PSBoundParameters -FriendlyName $name -Getter {
+        Invoke-PoshspecTest -Keyword File -CrossPlatform -BoundParameters $PSBoundParameters -FriendlyName $name -Getter {
             param($Bound)
             Get-PoshspecItem -Path $Bound.Target
         }

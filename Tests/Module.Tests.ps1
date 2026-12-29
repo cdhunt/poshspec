@@ -21,8 +21,10 @@ Describe 'Module' {
     }
 
     It 'does not build code from strings' {
-        Get-ChildItem (Split-Path $ManifestPath) -Include *.ps1, *.psm1 -Recurse |
-            Where-Object FullName -NotMatch '\\(Tests|Release)\\' |
+        $root = Split-Path $ManifestPath
+        $files = Get-ChildItem "$root/Public", "$root/Private", "$root/poshspec.psm1" -Include *.ps1, *.psm1 -Recurse
+        $files.Count | Should-BeGreaterThan 30
+        $files |
             Select-String 'Invoke-Expression|\[scriptblock\]::Create|ExpandString' |
             Should-BeNull
     }
@@ -31,10 +33,10 @@ Describe 'Module' {
     # resolves them to Get-Service and so on first. That is why the documentation says to import poshspec.
     It 'loads by itself in a new session for a name without a Get- command' {
         $root = Join-Path $TestDrive modules
-        New-Item -ItemType Junction -Path "$root\poshspec" -Target (Split-Path $ManifestPath) -Force
-        $code = "`$env:PSModulePath = '$root;' + `$env:PSModulePath; (Get-Command AppPool).Source"
+        New-Item -ItemType $(if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }) -Path "$root/poshspec" -Target (Split-Path $ManifestPath) -Force
+        $code = "`$env:PSModulePath = '$root$([IO.Path]::PathSeparator)' + `$env:PSModulePath; (Get-Command AppPool).Source"
         pwsh -NoProfile -Command $code | Should-Be 'poshspec'
-        (Get-Item "$root\poshspec").Delete()
+        (Get-Item "$root/poshspec").Delete()
     }
 
     It '<_> has help with an example' -ForEach $commands {

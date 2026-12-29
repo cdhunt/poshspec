@@ -1,4 +1,5 @@
-# One entry per keyword.
+# One entry per keyword, or one per platform if it works differently on each.
+#   Platform         'Windows' (default), 'Linux' or 'Any'
 #   Command, Filter  the command the keyword must call, and the arguments it must pass
 #   Output           what the mocked command returns
 #   Pass, Name       a call that must pass, and the test name it must generate
@@ -11,22 +12,22 @@
         Pass = { Service w32time -Be Running }; Name = "Service property 'Status' for 'w32time' should be 'Running'"
         Fail = { Service w32time Status -Be Stopped }; Present = { Service w32time }; Absent = { Service w32time -NotExist }
     }
-    @{ Keyword = 'File'; Command = 'Get-Item'; Filter = { $LiteralPath -eq 'C:\none\a.txt' }
+    @{ Keyword = 'File'; Platform = 'Any'; Command = 'Get-Item'; Filter = { $LiteralPath -eq '/none/a.txt' }
         Output = { [PSCustomObject]@{ Length = 5 } }
-        Pass = { File C:\none\a.txt Length -BeGreaterThan 0 }; Name = "File property 'Length' for 'a.txt' should be greater than '0'"
-        Fail = { File C:\none\a.txt -NotExist }; Present = { File C:\none\a.txt }; Absent = { File C:\none\a.txt -NotExist }
+        Pass = { File /none/a.txt Length -BeGreaterThan 0 }; Name = "File property 'Length' for 'a.txt' should be greater than '0'"
+        Fail = { File /none/a.txt -NotExist }; Present = { File /none/a.txt }; Absent = { File /none/a.txt -NotExist }
     }
-    @{ Keyword = 'Folder'; Command = 'Get-Item'; Filter = { $LiteralPath -eq 'C:\none' }
+    @{ Keyword = 'Folder'; Platform = 'Any'; Command = 'Get-Item'; Filter = { $LiteralPath -eq '/none' }
         Output = { [PSCustomObject]@{ Name = 'none' } }
-        Pass = { Folder C:\none }; Name = "Folder 'C:\none' should exist"
-        Fail = { Folder C:\none -NotExist }; Present = { Folder C:\none }; Absent = { Folder C:\none -NotExist }
+        Pass = { Folder /none }; Name = "Folder '/none' should exist"
+        Fail = { Folder /none -NotExist }; Present = { Folder /none }; Absent = { Folder /none -NotExist }
     }
     @{ Keyword = 'Registry'; Command = 'Get-Item'; Filter = { $LiteralPath -eq 'HKLM:\none\Key' }
         Output = { [PSCustomObject]@{ PSPath = 'x' } }
         Pass = { Registry HKLM:\none\Key }; Name = "Registry 'Key' should exist"
         Fail = { Registry HKLM:\none\Key -NotExist }; Present = { Registry HKLM:\none\Key Value }; Absent = { Registry HKLM:\none\Key -NotExist }
     }
-    @{ Keyword = 'Http'; Command = 'Invoke-WebRequest'; Filter = { $Uri -eq 'http://localhost/' -and $SkipHttpErrorCheck }
+    @{ Keyword = 'Http'; Platform = 'Any'; Command = 'Invoke-WebRequest'; Filter = { $Uri -eq 'http://localhost/' -and $SkipHttpErrorCheck }
         Output = { [PSCustomObject]@{ StatusCode = 404 } }
         Pass = { Http http://localhost StatusCode -Be 404 }; Name = "Http property 'StatusCode' for 'http://localhost' should be '404'"
         Fail = { Http http://localhost StatusCode -Be 200 }
@@ -130,5 +131,20 @@
         Output = { @{ 'System Access' = @{ EnableGuestAccount = '0'; NewAdministratorName = '"Boss"' }; 'Registry Values' = @{} } }
         Pass = { SecurityOption 'Accounts: Guest account status' -Be Disabled }; Name = "SecurityOption 'Accounts: Guest account status' should be 'Disabled'"
         Fail = { SecurityOption 'Accounts: Guest account status' -Be Enabled }
+    }
+    @{ Keyword = 'RunningProcess'; Platform = 'Any'; Command = 'Get-Process'; Filter = { $Name -eq 'sshd' }
+        Output = { [PSCustomObject]@{ WorkingSet64 = 5 } }
+        Pass = { RunningProcess sshd WorkingSet64 -BeLessThan 9 }; Name = "RunningProcess property 'WorkingSet64' for 'sshd' should be less than '9'"
+        Fail = { RunningProcess sshd -NotExist }; Present = { RunningProcess sshd }; Absent = { RunningProcess sshd -NotExist }
+    }
+    @{ Keyword = 'TcpPort'; Platform = 'Linux'; Command = 'Test-Connection'; Filter = { $TargetName -eq 'localhost' -and $TcpPort -eq 80 -and $Detailed }
+        Output = { [PSCustomObject]@{ TargetAddress = '::1'; Port = 80; Connected = $true } }
+        Pass = { TcpPort localhost 80 TcpTestSucceeded -Be $true }; Name = "TcpPort property 'TcpTestSucceeded' for 'localhost' at '80' should be `$True"
+        Fail = { TcpPort localhost 80 InterfaceAlias -Be x }
+    }
+    @{ Keyword = 'Volume'; Platform = 'Linux'; Command = 'Get-PSDrive'; Filter = { $PSProvider -eq 'FileSystem' }
+        Output = { [PSCustomObject]@{ Root = '/'; Used = 2; Free = 3 } }
+        Pass = { Volume / Size -Be 5 }; Name = "Volume property 'Size' for '/' should be '5'"
+        Fail = { Volume / SizeRemaining -Be 5 }
     }
 )

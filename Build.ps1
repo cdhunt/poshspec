@@ -20,7 +20,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$output = Join-Path $PSScriptRoot 'Release\poshspec'
+$output = Join-Path $PSScriptRoot 'Release/poshspec'
 $content = 'poshspec.psd1', 'poshspec.psm1', 'Public', 'Private', 'en-US', 'LICENSE', 'README.md', 'CHANGELOG.md'
 
 function Invoke-Build {

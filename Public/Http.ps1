@@ -31,7 +31,7 @@ function Http {
     )
     dynamicparam { Get-PoshspecOperatorParameter }
     end {
-        Invoke-PoshspecTest -Keyword Http -BoundParameters $PSBoundParameters -Getter {
+        Invoke-PoshspecTest -Keyword Http -CrossPlatform -BoundParameters $PSBoundParameters -Getter {
             param($Bound)
             $ProgressPreference = 'SilentlyContinue'
             Invoke-WebRequest -Uri $Bound.Target -SkipHttpErrorCheck -ErrorAction Stop

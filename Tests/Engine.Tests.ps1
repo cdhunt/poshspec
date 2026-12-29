@@ -7,12 +7,12 @@ Describe 'Generated tests' {
         $test = Invoke-Spec -Data @{ Target = $_ } {
             param($Target)
             Describe d {
-                BeforeAll { Mock Get-Service -ModuleName poshspec { [PSCustomObject]@{ Name = $Name; Status = 'Running' } } }
-                Service $Target Name -Be $Target
+                BeforeAll { Mock Get-Process -ModuleName poshspec { [PSCustomObject]@{ Name = $Name; Status = 'Running' } } }
+                RunningProcess $Target Name -Be $Target
             }
         }
         $test.Result | Should-Be 'Passed'
-        $test.ExpandedName | Should-BeString "Service property 'Name' for '$_' should be '$_'"
+        $test.ExpandedName | Should-BeString "RunningProcess property 'Name' for '$_' should be '$_'"
     }
 
     It 'names the expected value <Expected>' -ForEach @(
@@ -25,20 +25,20 @@ Describe 'Generated tests' {
     }
 
     It 'works with -ForEach on the block' {
-        $tests = Invoke-Spec { Describe d -ForEach 'a', 'b' { Service "poshspec-none-$_" -NotExist } }
+        $tests = Invoke-Spec { Describe d -ForEach 'a', 'b' { RunningProcess "poshspec-none-$_" -NotExist } }
         $tests.Result | Should-BeCollection 'Passed', 'Passed'
     }
 
     It 'passes -Because to the failure message' {
-        (Invoke-Spec { Describe d { Service poshspec-none -Because 'we need it' } }).ErrorRecord[0].Exception.Message |
+        (Invoke-Spec { Describe d { RunningProcess poshspec-none -Because 'we need it' } }).ErrorRecord[0].Exception.Message |
             Should-Be 'Expected the object to exist, because we need it, but it was not found.'
     }
 
     It 'fails with the real error, also for -NotExist, when the resource cannot be read' {
         $test = Invoke-Spec {
             Describe d {
-                BeforeAll { Mock Get-Service -ModuleName poshspec { throw [UnauthorizedAccessException]'Access denied' } }
-                Service x -NotExist
+                BeforeAll { Mock Get-Process -ModuleName poshspec { throw [UnauthorizedAccessException]'Access denied' } }
+                RunningProcess x -NotExist
             }
         }
         $test.Result | Should-Be 'Failed'
@@ -48,8 +48,8 @@ Describe 'Generated tests' {
     It 'fails, also for -NotExist, when the command is missing' {
         $test = Invoke-Spec {
             Describe d {
-                BeforeAll { Mock Get-Service -ModuleName poshspec { poshspec-no-such-command } }
-                Service x -NotExist
+                BeforeAll { Mock Get-Process -ModuleName poshspec { poshspec-no-such-command } }
+                RunningProcess x -NotExist
             }
         }
         $test.Result | Should-Be 'Failed'

@@ -4,7 +4,7 @@ function Get-PoshspecSecurityOption([string]$Name) {
 
     # The keys in the data file have no colons, and underscores for spaces.
     $key = $Name.Replace(':', '').Replace(' ', '_')
-    $dataFile = Join-Path $script:ModuleRoot 'Public\SecurityOptionData.psd1'
+    $dataFile = Join-Path $script:ModuleRoot 'Public/SecurityOptionData.psd1'
     $definition = (Import-PowerShellDataFile -LiteralPath $dataFile)[$key]
     if (-not $definition) { throw "The security option '$Name' is not defined in SecurityOptionData.psd1." }
 

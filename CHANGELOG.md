@@ -21,10 +21,12 @@ Rebuilt for PowerShell 7 and Pester 6. Existing specs must be changed; the READM
 
 ### Added
 
+* Linux support for `File`, `Folder`, `Http`, `TcpPort` and `Volume`. Other keywords fail there with a clear message.
+* `RunningProcess` tests a process, on Windows and Linux.
 * Assertions for use in any `It` block: `Should-BePresent`, `Should-BeAbsent`, `Should-HaveProperty`, `Should-NotHaveProperty` and `Should-HaveValue`.
 * `-Because` on every keyword, and `-ContentMatch` and `-NotContentMatch` on `File`.
 * An optional property on `File`, `Folder`, `Hotfix`, `DnsHost`, `LocalGroup` and `Share`.
-* Tests run on GitHub Actions.
+* Tests run on GitHub Actions, on Windows and Linux.
 
 ### Fixed
 

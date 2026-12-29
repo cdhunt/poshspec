@@ -13,11 +13,11 @@ Describe 'File content' {
     }
 
     It 'fails for a missing file' {
-        (Invoke-Spec { Describe d { File C:\none\a.txt -NotContentMatch x } }).Result | Should-Be 'Failed'
+        (Invoke-Spec { Describe d { File /none/a.txt -NotContentMatch x } }).Result | Should-Be 'Failed'
     }
 }
 
-Describe 'Registry value' {
+Describe 'Registry value' -Skip:(-not $IsWindows) {
     BeforeAll {
         # The nested run gets its own TestRegistry drive, so pass the real path.
         $key = (New-Item TestRegistry:\Key).PSPath
@@ -33,7 +33,7 @@ Describe 'Registry value' {
     }
 }
 
-Describe 'Administrator checks' {
+Describe 'Administrator checks' -Skip:(-not $IsWindows) {
     It 'fails only the test when not elevated' {
         $tests = Invoke-Spec {
             Describe d {
@@ -48,7 +48,7 @@ Describe 'Administrator checks' {
     }
 }
 
-Describe 'Security options' {
+Describe 'Security options' -Skip:(-not $IsWindows) {
     BeforeAll {
         Mock Test-RunAsAdmin -ModuleName poshspec { $true }
         Mock Get-PoshspecSecurityPolicy -ModuleName poshspec {
@@ -72,7 +72,7 @@ Describe 'Security options' {
 
 }
 
-Describe 'Security policy export' {
+Describe 'Security policy export' -Skip:(-not $IsWindows) {
     It 'parses the policy file and deletes it' {
         Mock secedit.exe -ModuleName poshspec {
             Set-Content $args[2] '[System Access]', 'EnableGuestAccount = 0', '[Registry Values]', 'MACHINE\A\B=4,1'
@@ -81,5 +81,59 @@ Describe 'Security policy export' {
         $policy['System Access'].EnableGuestAccount | Should-Be '0'
         $policy['Registry Values'].'MACHINE\A\B' | Should-Be '4,1'
         Get-ChildItem ([IO.Path]::GetTempPath()) -Filter 'poshspec-*.inf' | Should-BeNull
+    }
+}
+
+Describe 'Linux' -Skip:$IsWindows {
+    It 'fails every Windows-only keyword, also with -NotExist' {
+        $tests = Invoke-Spec {
+            Describe d {
+                Service x -NotExist
+                Registry HKLM:\x -NotExist
+                Package x -NotExist
+                SoftwareProduct x -NotExist
+                Hotfix x -NotExist
+                CimObject x y -NotExist
+                DnsHost x -NotExist
+                Firewall x -NotExist
+                Interface x -NotExist
+                LocalGroup x -NotExist
+                LocalUser x -NotExist
+                Share x -NotExist
+                ServerFeature x -NotExist
+                WebSite x -NotExist
+                AppPool x -NotExist
+                AuditPolicy System 'System Integrity' -NotBe x
+                UserRightsAssignment ByAccount x -NotBe y
+                SecurityOption 'Accounts: Guest account status' -NotBe x
+            }
+        }
+        $tests.Count | Should-Be 18
+        foreach ($test in $tests) { "$($test.ErrorRecord)" | Should-MatchString 'is only supported on Windows' }
+    }
+
+    It 'tests real resources' {
+        $path = Join-Path $TestDrive 'a.txt'
+        Set-Content $path 'one'
+        chmod 640 $path
+        $tests = Invoke-Spec -Data @{ P = $path } {
+            param($P)
+            Describe d {
+                File $P UnixMode -Be '-rw-r-----'
+                File "$P.none" -NotExist
+                Folder /etc
+                RunningProcess pwsh
+                RunningProcess poshspec-none -NotExist
+                Volume / SizeRemaining -BeGreaterThan 0
+                TcpPort localhost 1 TcpTestSucceeded -Be $false
+            }
+        }
+        $tests.Count | Should-Be 7
+        $tests | Where-Object Result -NE Passed | ForEach-Object { "$($_.ExpandedName): $($_.ErrorRecord)" } | Should-BeNull
+    }
+
+    It 'does not report an unlisted mount as absent' {
+        $test = Invoke-Spec { Describe d { Volume /poshspec-none -NotExist } }
+        "$($test.ErrorRecord)" | Should-MatchString 'has no drive for'
     }
 }

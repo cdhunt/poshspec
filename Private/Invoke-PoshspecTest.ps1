@@ -19,6 +19,9 @@
     Regular expression for extra FullyQualifiedErrorIds that also mean "not found".
 .PARAMETER AsValue
     The Getter returns plain values, not an object with properties. All its errors then fail the test.
+.PARAMETER CrossPlatform
+    The keyword also works on Linux. Without this switch the test fails there, because a Getter that finds nothing on
+    the wrong platform would make -NotExist pass.
 #>
 function Invoke-PoshspecTest {
     [CmdletBinding()]
@@ -38,7 +41,9 @@ function Invoke-PoshspecTest {
 
         [string]$NotFoundId,
 
-        [switch]$AsValue
+        [switch]$AsValue,
+
+        [switch]$CrossPlatform
     )
 
     $arguments = @{}
@@ -71,6 +76,8 @@ function Invoke-PoshspecTest {
     $name = "$Keyword $subject should $expectation" -replace '([<>])', '`$1'
 
     $test = [PSCustomObject]@{
+        Keyword    = $Keyword
+        Supported  = $IsWindows -or $CrossPlatform
         Getter     = $Getter
         Arguments  = $arguments
         Property   = $property
@@ -110,6 +117,8 @@ function Invoke-PoshspecTest {
 function Get-PoshspecResource {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Test)
+
+    if (-not $Test.Supported) { throw "$($Test.Keyword) is only supported on Windows." }
 
     try {
         & $Test.Getter $Test.Arguments

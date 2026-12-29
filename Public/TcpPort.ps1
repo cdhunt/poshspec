@@ -4,6 +4,9 @@
 .DESCRIPTION
     Test a property of the Test-NetConnection result for a TCP port.
 
+    Linux does not have Test-NetConnection. There, Test-Connection is used, and only the properties TcpTestSucceeded,
+    PingSucceeded, ComputerName, RemoteAddress and RemotePort are available.
+
     Without an operator the test passes if the result has the property. The operators are -Be, -NotBe, -Match, -NotMatch,
     -BeGreaterThan and -BeLessThan. Add -Because to give a reason.
 .PARAMETER Target
@@ -37,8 +40,12 @@ function TcpPort {
     )
     dynamicparam { Get-PoshspecOperatorParameter }
     end {
-        Invoke-PoshspecTest -Keyword TcpPort -BoundParameters $PSBoundParameters -Getter {
+        Invoke-PoshspecTest -Keyword TcpPort -CrossPlatform -BoundParameters $PSBoundParameters -Getter {
             param($Bound)
+            if (-not $IsWindows) {
+                return Get-PoshspecTcpConnection -ComputerName $Bound.Target -Port $Bound.Qualifier -Property $Bound.Property
+            }
+
             $ProgressPreference = 'SilentlyContinue'
             Test-NetConnection -ComputerName $Bound.Target -Port $Bound.Qualifier -WarningAction SilentlyContinue -ErrorAction Stop
         }

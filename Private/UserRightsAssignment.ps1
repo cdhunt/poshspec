@@ -1,6 +1,7 @@
 # The following region of code was retrieved from https://gallery.technet.microsoft.com/scriptcenter/Grant-Revoke-Query-user-26e259b0
 # and was written by Tony Pombo for managing user rights assignments. I have stripped out the code for modifying user rights, leaving
 # only the code necessary for verifying them.
+if ($IsWindows) {
 Add-Type @'
 using System;
 namespace PS_LSA
@@ -330,7 +331,8 @@ namespace PS_LSA
         }
     }
 }
-'@ # This type (PS_LSA) is used by Get-UserRightsGrantedToAccount and Get-AccountsWithUserRight
+'@
+} # This type (PS_LSA) is used by Get-UserRightsGrantedToAccount and Get-AccountsWithUserRight
 
 function Get-UserRightsGrantedToAccount {
     <#

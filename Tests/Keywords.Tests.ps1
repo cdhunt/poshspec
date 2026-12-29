@@ -1,12 +1,15 @@
 BeforeDiscovery {
     . $PSScriptRoot\Setup.ps1
-    $cases = & $PSScriptRoot\KeywordCases.ps1
+    $platforms = 'Any', $(if ($IsWindows) { 'Windows' } else { 'Linux' })
+    $cases = & $PSScriptRoot\KeywordCases.ps1 | Where-Object { ($_.Platform ?? 'Windows') -in $platforms }
     $withMissing = $cases | Where-Object { $_.Present }
 }
 
 BeforeAll {
     . $PSScriptRoot\Setup.ps1
-    $cases = & $PSScriptRoot\KeywordCases.ps1
+    $allCases = & $PSScriptRoot\KeywordCases.ps1
+    $platforms = 'Any', $(if ($IsWindows) { 'Windows' } else { 'Linux' })
+    $cases = $allCases | Where-Object { ($_.Platform ?? 'Windows') -in $platforms }
 
     # These commands do not exist on every computer, and only existing commands can be mocked.
     foreach ($name in 'Get-WindowsFeature', 'Get-IISSite', 'Get-IISAppPool') {
@@ -50,7 +53,7 @@ BeforeAll {
 Describe 'Keywords' {
     It 'covers every keyword' {
         $keywords = (Get-Command -Module poshspec -CommandType Function | Where-Object Name -NotLike 'Assert-*').Name | Sort-Object
-        ($cases.Keyword | Sort-Object) -join ',' | Should-Be ($keywords -join ',')
+        ($allCases.Keyword | Sort-Object -Unique) -join ',' | Should-Be ($keywords -join ',')
     }
 
     It '<Keyword> passes and has the right name' -ForEach $cases {

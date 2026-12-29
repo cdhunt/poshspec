@@ -16,7 +16,7 @@ Describe 'Web server' {
 Save it as `WebServer.Tests.ps1` and run `Invoke-Pester ./WebServer.Tests.ps1`.
 
 ## Requirements
-- Windows with PowerShell 7.4 or later
+- PowerShell 7.4 or later, on Windows or Linux
 - Pester 6.3.0 or later
 
 For Windows PowerShell 5.1 or Pester 5 and earlier, stay on poshspec 2.2.8.
@@ -45,12 +45,33 @@ Use one operator per test. Add `-Because` to explain a failure.
 - A property can be a path: `AppPool Site ProcessModel.IdentityType` or `WebSite Site 'Applications["/"].Path'`.
 
 ### Keywords
-`AppPool`, `AuditPolicy`, `CimObject`, `DnsHost`, `File`, `Firewall`, `Folder`, `Hotfix`, `Http`, `Interface`, `LocalGroup`, `LocalUser`, `Package`, `Registry`, `SecurityOption`, `ServerFeature`, `Service`, `Share`, `SoftwareProduct`, `TcpPort`, `UserRightsAssignment`, `Volume`, `WebSite`
+`AppPool`, `AuditPolicy`, `CimObject`, `DnsHost`, `File`, `Firewall`, `Folder`, `Hotfix`, `Http`, `Interface`, `LocalGroup`, `LocalUser`, `Package`, `Registry`, `RunningProcess`, `SecurityOption`, `ServerFeature`, `Service`, `Share`, `SoftwareProduct`, `TcpPort`, `UserRightsAssignment`, `Volume`, `WebSite`
 
 Run `Get-Help <keyword> -Examples` for examples. Some have special needs:
 - `AuditPolicy`, `SecurityOption` and `UserRightsAssignment` must run as Administrator.
 - `WebSite` and `AppPool` need the IIS management tools.
 - `ServerFeature` needs Windows Server.
+
+### Linux
+These keywords work on Linux, using the cmdlets that PowerShell has there:
+
+| Keyword | Cmdlet | Notes |
+|---|---|---|
+| `File`, `Folder` | `Get-Item`, `Get-Content` | Can also test `UnixMode`, `User` and `Group` |
+| `Http` | `Invoke-WebRequest` | |
+| `RunningProcess` | `Get-Process` | |
+| `TcpPort` | `Test-Connection` | Only `TcpTestSucceeded`, `PingSucceeded`, `ComputerName`, `RemoteAddress` and `RemotePort`. Without root, `PingSucceeded` needs the `ping` tool. |
+| `Volume` | `Get-PSDrive` | Only `/` and the temporary folder, and only `Size`, `SizeRemaining` and `Path` |
+
+```powershell
+Describe 'Linux server' {
+    RunningProcess sshd
+    File /etc/shadow UnixMode -Be '-rw-r-----'
+    Volume / SizeRemaining -BeGreaterThan 1GB
+}
+```
+
+All other keywords fail with "only supported on Windows", also with `-NotExist`. In a spec for both platforms, put them inside `if ($IsWindows) { ... }`. For anything else, pipe a command to an assertion in an `It` block.
 
 ## Using the assertions directly
 The assertions behind the keywords take any object from the pipeline, in a normal `It` block:

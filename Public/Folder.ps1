@@ -27,7 +27,7 @@ function Folder {
     )
     dynamicparam { Get-PoshspecOperatorParameter -NotExist }
     end {
-        Invoke-PoshspecTest -Keyword Folder -BoundParameters $PSBoundParameters -Getter {
+        Invoke-PoshspecTest -Keyword Folder -CrossPlatform -BoundParameters $PSBoundParameters -Getter {
             param($Bound)
             Get-PoshspecItem -Path $Bound.Target
         }

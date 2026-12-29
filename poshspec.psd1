@@ -29,6 +29,7 @@
         'LocalUser'
         'Package'
         'Registry'
+        'RunningProcess'
         'SecurityOption'
         'ServerFeature'
         'Service'
@@ -58,7 +59,7 @@
 
     PrivateData          = @{
         PSData = @{
-            Tags       = @('Pester', 'Infrastructure', 'Testing', 'Windows', 'PSEdition_Core')
+            Tags       = @('Pester', 'Infrastructure', 'Testing', 'Windows', 'Linux', 'PSEdition_Core')
             ProjectUri = 'https://github.com/Ticketmaster/poshspec'
         }
     }

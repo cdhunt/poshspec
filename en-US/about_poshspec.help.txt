@@ -21,6 +21,10 @@ OPERATORS
     -NotBe, -Match, -NotMatch, -BeGreaterThan, -BeLessThan and -NotExist. Use one per test. Add -Because to explain
     a failure.
 
+LINUX
+    File, Folder, Http, RunningProcess, TcpPort and Volume work on Linux. The other keywords fail there, also with
+    -NotExist.
+
 ASSERTIONS
     These work in any It block, with an object from the pipeline: Should-BePresent, Should-BeAbsent,
     Should-HaveProperty, Should-NotHaveProperty and Should-HaveValue.
