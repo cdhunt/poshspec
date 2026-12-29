@@ -23,3 +23,46 @@ jobs:
       - name: Build and test
         shell: pwsh
         run: ./Build.ps1 -Task Test
+
+  # Keywords that need Administrator rights, IIS or Windows Server. The runners are elevated Windows Servers.
+  server:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pester
+        shell: pwsh
+        run: Install-PSResource -Name Pester -Version '[6.3.0,7.0.0)' -TrustRepository
+      - name: Install IIS
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-WindowsFeature Web-Server -IncludeManagementTools | Format-List
+          Start-Service W3SVC
+          Get-Module IISAdministration -ListAvailable | Format-Table Name, Version, Path
+      - name: Set known audit policies
+        shell: pwsh
+        run: |
+          $settings = @(
+              @('Security System Extension', 'enable', 'disable')
+              @('Logon', 'enable', 'enable')
+              @('Logoff', 'disable', 'enable')
+              @('File System', 'disable', 'disable')
+          )
+          foreach ($setting in $settings) {
+              auditpol.exe /set "/subcategory:$($setting[0])" "/success:$($setting[1])" "/failure:$($setting[2])"
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Test the keywords
+        shell: pwsh
+        run: |
+          Import-Module Pester -MinimumVersion 6.3.0
+          $configuration = New-PesterConfiguration
+          $configuration.Run.Path = 'Tests/Integration'
+          $configuration.Run.Exit = $true
+          $configuration.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $configuration
