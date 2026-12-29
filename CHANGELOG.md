@@ -17,6 +17,7 @@ Rebuilt for PowerShell 7 and Pester 6. Existing specs must be changed; the READM
 * `LocalGroup` finds only local groups, not domain groups.
 * `SecurityOption` returns text values without the quotes around them.
 * `UserRightsAssignment` fails only its own test when not run as Administrator, instead of the whole file.
+* The project moved to [cdhunt/poshspec](https://github.com/cdhunt/poshspec). Pushing a version tag there publishes the module.
 * `Build.ps1` no longer uses psake or changes the version number. It publishes with PSResourceGet.
 
 ### Added

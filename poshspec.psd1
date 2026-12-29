@@ -60,7 +60,7 @@
     PrivateData          = @{
         PSData = @{
             Tags       = @('Pester', 'Infrastructure', 'Testing', 'Windows', 'Linux', 'PSEdition_Core')
-            ProjectUri = 'https://github.com/Ticketmaster/poshspec'
+            ProjectUri = 'https://github.com/cdhunt/poshspec'
         }
     }
 }

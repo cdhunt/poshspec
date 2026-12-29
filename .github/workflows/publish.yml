@@ -1,0 +1,47 @@
+name: Publish
+
+# Publishes to the PowerShell Gallery when a version tag is pushed: git tag v3.0.0, then git push fork v3.0.0.
+# Needs the repository secret NUGETAPIKEY, an API key of the PowerShell Gallery that may push poshspec.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.repository == 'cdhunt/poshspec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag, the manifest and the changelog agree
+        shell: pwsh
+        run: |
+          $version = (Import-PowerShellDataFile ./poshspec.psd1).ModuleVersion
+          if ($env:GITHUB_REF_NAME -cne "v$version") {
+              throw "The tag is $env:GITHUB_REF_NAME, but the version in poshspec.psd1 is $version."
+          }
+          if (-not (Select-String -Path ./CHANGELOG.md -Pattern "^## \[$([regex]::Escape($version))\] - \d{4}-\d{2}-\d{2}$")) {
+              throw "CHANGELOG.md has no release date for $version."
+          }
+
+  test:
+    needs: check
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pester
+        shell: pwsh
+        run: Install-PSResource -Name Pester -Version '[6.3.0,7.0.0)' -TrustRepository
+      - name: Build, test and publish
+        shell: pwsh
+        run: ./Build.ps1 -Task Publish
+        env:
+          PSGALLERY_API_KEY: ${{ secrets.NUGETAPIKEY }}

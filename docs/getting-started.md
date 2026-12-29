@@ -8,8 +8,6 @@ You need PowerShell 7.4 or later, on Windows or Linux. This also installs Pester
 Install-PSResource poshspec
 ```
 
-You can also download a version from the [releases page](https://github.com/ticketmaster/poshspec/releases).
-
 ## Write a test
 
 Create a file whose name ends in `.Tests.ps1`, for example `Server.Tests.ps1`:
