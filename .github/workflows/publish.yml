@@ -48,12 +48,21 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # The test job on main saves this cache
+      - name: Restore PowerShell modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.local/share/powershell/Modules
+            ~/Documents/PowerShell/Modules
+          key: modules-test-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml', '.github/Install-MissingModule.ps1', 'Build.ps1') }}
+          restore-keys: modules-test-${{ runner.os }}-
       - name: Install Pester
         shell: pwsh
-        run: Install-PSResource -Name Pester -Version '[6.3.0,7.0.0)' -TrustRepository
+        run: ./.github/Install-MissingModule.ps1 Pester 6.3.0 7.0.0
       - name: Install Import-ConfigData
         shell: pwsh
-        run: Install-PSResource -Name Import-ConfigData -Version '[0.2.1.2,1.0.0)' -TrustRepository
+        run: ./.github/Install-MissingModule.ps1 Import-ConfigData 0.2.1.2 1.0.0
       - name: Build, test and publish
         shell: pwsh
         run: ./Build.ps1 -Task Publish -Module $env:MODULE

@@ -20,12 +20,22 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # Install-MissingModule.ps1 and Build.ps1 install only the modules that are missing, so the tests also work when the
+      # PowerShell Gallery is down. A change of the key starts with the modules of the latest cache.
+      - name: Cache PowerShell modules
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.local/share/powershell/Modules
+            ~/Documents/PowerShell/Modules
+          key: modules-test-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml', '.github/Install-MissingModule.ps1', 'Build.ps1') }}
+          restore-keys: modules-test-${{ runner.os }}-
       - name: Install Pester
         shell: pwsh
-        run: Install-PSResource -Name Pester -Version '[6.3.0,7.0.0)' -TrustRepository
+        run: ./.github/Install-MissingModule.ps1 Pester 6.3.0 7.0.0
       - name: Install Import-ConfigData
         shell: pwsh
-        run: Install-PSResource -Name Import-ConfigData -Version '[0.2.1.2,1.0.0)' -TrustRepository
+        run: ./.github/Install-MissingModule.ps1 Import-ConfigData 0.2.1.2 1.0.0
       - name: Build and test
         shell: pwsh
         run: ./Build.ps1 -Task Test
@@ -46,9 +56,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Cache PowerShell modules
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.local/share/powershell/Modules
+            ~/Documents/PowerShell/Modules
+          key: modules-integration-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml', '.github/Install-MissingModule.ps1', 'Build.ps1') }}
+          restore-keys: modules-integration-${{ runner.os }}-
       - name: Install Pester
         shell: pwsh
-        run: Install-PSResource -Name Pester -Version '[6.3.0,7.0.0)' -TrustRepository
+        run: ./.github/Install-MissingModule.ps1 Pester 6.3.0 7.0.0
       - name: Prepare the runner
         shell: pwsh
         run: ./Tests/Integration/Initialize-Runner.ps1
@@ -73,9 +91,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Cache PowerShell modules
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/powershell/Modules
+          key: modules-${{ matrix.plugin }}-${{ hashFiles('Plugins/poshspec.Azure/Public/*.ps1', '.github/workflows/test.yml', '.github/Install-MissingModule.ps1', 'Build.ps1') }}
+          restore-keys: modules-${{ matrix.plugin }}-
       - name: Install Pester
         shell: pwsh
-        run: Install-PSResource -Name Pester -Version '[6.3.0,7.0.0)' -TrustRepository
+        run: ./.github/Install-MissingModule.ps1 Pester 6.3.0 7.0.0
       - name: Start SQL Server
         if: matrix.plugin == 'poshspec.Sql'
         shell: pwsh
@@ -94,10 +118,10 @@ jobs:
         if: matrix.plugin == 'poshspec.Azure'
         shell: pwsh
         run: |
-          Install-PSResource Az.Accounts -TrustRepository
+          ./.github/Install-MissingModule.ps1 Az.Accounts
           Select-String -Path ./Plugins/poshspec.Azure/Public/*.ps1 -Pattern '-Module (Az\.\w+)' |
               ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique |
-              ForEach-Object -ThrottleLimit 4 -Parallel { Install-PSResource $_ -TrustRepository -SkipDependencyCheck }
+              ForEach-Object -ThrottleLimit 4 -Parallel { ./.github/Install-MissingModule.ps1 $_ -SkipDependencyCheck }
       - name: Start Kubernetes
         if: matrix.plugin == 'poshspec.Kubernetes'
         shell: pwsh
