@@ -17,9 +17,9 @@ Pester goes through a spec in two phases:
 
 ## Discovery: the keyword creates the test
 
-1. **The keyword binds its parameters.** In [Service.ps1](../Public/Service.ps1), `w32time` becomes `Target`. [Get-PoshspecOperatorParameter](../Public/Plugin/Get-PoshspecOperatorParameter.ps1) adds the operators. Each operator has its own parameter set, so PowerShell itself rejects a test with two of them.
+1. **The keyword binds its parameters.** In [Service.ps1](https://github.com/cdhunt/poshspec/blob/main/Public/Service.ps1), `w32time` becomes `Target`. [Get-PoshspecOperatorParameter](https://github.com/cdhunt/poshspec/blob/main/Public/Plugin/Get-PoshspecOperatorParameter.ps1) adds the operators. Each operator has its own parameter set, so PowerShell itself rejects a test with two of them.
 2. **The keyword calls `Invoke-PoshspecTest`**, with its name, the bound parameters, a default property (`Status`) and a getter. The getter is the script block that gets the service. It does not run yet.
-3. **[Invoke-PoshspecTest](../Public/Plugin/Invoke-PoshspecTest.ps1) prepares the test.**
+3. **[Invoke-PoshspecTest](https://github.com/cdhunt/poshspec/blob/main/Public/Plugin/Invoke-PoshspecTest.ps1) prepares the test.**
    - It finds the operator, and uses `Status` because the line names no property.
    - It throws an error for a `{ Should ... }` block of version 2, and for an operator without a property to compare.
    - It makes the name of the test: `Service property 'Status' for 'w32time' should be 'Running'`. It escapes `<` and `>`, because Pester evaluates them as code.
@@ -50,7 +50,7 @@ The first row that fits is used. The example uses `Should-HaveProperty`.
 
 ### 3. The assertion checks the value
 
-[Should-HaveProperty](../Public/Assertions/Assert-HaveProperty.ps1) fails if there is no object. It reads the property with [Resolve-PoshspecProperty](../Private/Resolve-PoshspecProperty.ps1), which follows a path such as `ProcessModel.IdentityType` without running it as code. Then [Compare-PoshspecValue](../Private/Compare-PoshspecValue.ps1) applies the operator.
+[Should-HaveProperty](https://github.com/cdhunt/poshspec/blob/main/Public/Assertions/Assert-HaveProperty.ps1) fails if there is no object. It reads the property with [Resolve-PoshspecProperty](https://github.com/cdhunt/poshspec/blob/main/Private/Resolve-PoshspecProperty.ps1), which follows a path such as `ProcessModel.IdentityType` without running it as code. Then [Compare-PoshspecValue](https://github.com/cdhunt/poshspec/blob/main/Private/Compare-PoshspecValue.ps1) applies the operator.
 
 ### 4. Pester records the result
 
@@ -60,8 +60,8 @@ If the value is wrong, the assertion fails through `New-ShouldAssertion` of Pest
 
 [Data files](data-files.md) add a step before this:
 
-1. [Invoke-Poshspec](../Public/DataFile/Invoke-Poshspec.ps1) makes a Pester container for each file.
-2. During discovery, [Add-PoshspecGroup](../Private/DataFile/Add-PoshspecGroup.ps1) creates the `Describe` block and calls the keyword of each test. From there, everything is the same.
+1. [Invoke-Poshspec](https://github.com/cdhunt/poshspec/blob/main/Public/DataFile/Invoke-Poshspec.ps1) makes a Pester container for each file.
+2. During discovery, [Add-PoshspecGroup](https://github.com/cdhunt/poshspec/blob/main/Private/DataFile/Add-PoshspecGroup.ps1) creates the `Describe` block and calls the keyword of each test. From there, everything is the same.
 
 Mistakes in a file are collected and shown together, and they fail the whole file.
 
