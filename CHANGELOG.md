@@ -4,7 +4,7 @@
 
 ### Added
 
-* A logo, which the PowerShell Gallery shows as the icon of the module.
+* A logo, which is also the icon in the module manifest.
 
 ## [3.3.0] - 2026-12-29
 
