@@ -70,6 +70,7 @@
         PSData = @{
             Tags       = @('Pester', 'Infrastructure', 'Testing', 'Windows', 'Linux', 'YAML', 'TOML', 'JSON', 'PSEdition_Core')
             ProjectUri = 'https://github.com/cdhunt/poshspec'
+            IconUri    = 'https://raw.githubusercontent.com/cdhunt/poshspec/main/assets/icon-128.png'
         }
     }
 }

@@ -1,4 +1,9 @@
-# poshspec
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" alt="poshspec" height="72">
+  </picture>
+</h1>
 
 An infrastructure testing DSL running in Pester. One line describes one test, and poshspec writes the Pester `It` block for you.
 
