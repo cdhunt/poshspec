@@ -1,5 +1,10 @@
-# PoshSpec
+# poshspec
+
 An infrastructure testing DSL running in Pester. One line describes one test, and poshspec writes the Pester `It` block for you.
+
+[![Build](https://github.com/cdhunt/poshspec/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/cdhunt/poshspec/actions/workflows/test.yml)
+[![PowerShell Gallery](https://img.shields.io/powershellgallery/v/poshspec)](https://www.powershellgallery.com/packages/poshspec)
+[![Downloads](https://img.shields.io/powershellgallery/dt/poshspec)](https://www.powershellgallery.com/packages/poshspec)
 
 ```powershell
 Import-Module poshspec
@@ -17,21 +22,20 @@ Save it as `WebServer.Tests.ps1` and run `Invoke-Pester ./WebServer.Tests.ps1`. 
 
 ![Pester output with 13 passed tests and 1 failed test, which says: Expected property Status to be Running, but got Stopped](https://raw.githubusercontent.com/cdhunt/poshspec/main/exampleoutput.png)
 
-## Requirements
-- PowerShell 7.4 or later, on Windows or Linux
-- Pester 6.3.0 or later
+## Install
 
-For Windows PowerShell 5.1 or Pester 5 and earlier, stay on poshspec 2.2.8.
-
-## Install from the Gallery
 ```powershell
 Install-PSResource poshspec
 ```
 
+Needs PowerShell 7.4 or later, on Windows or Linux, and Pester 6.3.0 or later. For Windows PowerShell 5.1 or Pester 5 and earlier, stay on poshspec 2.2.8.
+
 ## Documentation
+
 The [documentation](docs/README.md) has guides and a page for every keyword. This is a short version.
 
 ## Writing tests
+
 `Keyword Target [Property] [operator]`
 
 | Operator | The test passes when |
@@ -50,6 +54,7 @@ Use one operator per test. Add `-Because` to explain a failure.
 - A property can be a path: `AppPool Site ProcessModel.IdentityType` or `WebSite Site 'Applications["/"].Path'`.
 
 ### Keywords
+
 `AppPool`, `AuditPolicy`, `CimObject`, `DnsHost`, `File`, `Firewall`, `Folder`, `Hotfix`, `Http`, `Interface`, `LocalGroup`, `LocalUser`, `Package`, `Ping`, `Registry`, `RunningProcess`, `SecurityOption`, `ServerFeature`, `Service`, `Share`, `SoftwareProduct`, `TcpPort`, `UserRightsAssignment`, `Volume`, `WebSite`
 
 Run `Get-Help <keyword> -Examples` for examples. Some have special needs:
@@ -58,6 +63,7 @@ Run `Get-Help <keyword> -Examples` for examples. Some have special needs:
 - `ServerFeature` needs Windows Server.
 
 ### Linux
+
 These keywords work on Linux, using the cmdlets that PowerShell has there:
 
 | Keyword | Cmdlet | Notes |
@@ -80,6 +86,7 @@ Describe 'Linux server' {
 All other keywords fail with "only supported on Windows", also with `-NotExist`. In a spec for both platforms, put them inside `if ($IsWindows) { ... }`. For anything else, pipe a command to an assertion in an `It` block.
 
 ## Using the assertions directly
+
 The assertions behind the keywords take any object from the pipeline, in a normal `It` block:
 
 ```powershell
@@ -95,6 +102,7 @@ It 'runs the time service' {
 They are `Should-BePresent`, `Should-BeAbsent`, `Should-HaveProperty`, `Should-NotHaveProperty` and `Should-HaveValue`. Write `Get-Service` in full here, because `Service` is a poshspec keyword.
 
 ## Tests in YAML, TOML, JSON or PSD1
+
 The same tests can be data instead of a script:
 
 ```yaml
@@ -109,6 +117,7 @@ Tests:
 Run it with `Invoke-Poshspec ./web.yaml`, or use `Import-PoshspecTest` in a normal spec. This needs the module `Import-ConfigData`. See [Tests in data files](docs/data-files.md).
 
 ## Plugins
+
 Plugins are separate modules with more keywords:
 
 - [poshspec.Sql](Plugins/poshspec.Sql/README.md) tests connections to SQL Server.
@@ -118,6 +127,7 @@ Plugins are separate modules with more keywords:
 You can publish your own, without a release of poshspec. See [Create a plugin](docs/create-a-plugin.md).
 
 ## Upgrading from version 2
+
 Version 3 does not accept `{ Should ... }` blocks. Replace the block with an operator:
 
 | Version 2 | Version 3 |
@@ -133,9 +143,10 @@ Version 3 does not accept `{ Should ... }` blocks. Replace the block with an ope
 | `ServerFeature Web-Server { Should -Be $true }` | `ServerFeature Web-Server` |
 | `CimObject MSFT_X 'Where({...}).Count' { Should -Be 2 }` | `It 'has two' { @(Get-CimInstance MSFT_X \| Where-Object {...}).Count \| Should-Be 2 }` |
 
-See the [changelog](CHANGELOG.md) for other changes in behavior.
+The [changelog](CHANGELOG.md) lists the other changes in behavior.
 
-## Building
+## Build
+
 `./Build.ps1 -Task Test` builds poshspec and the plugins to `Release` and tests those copies. The tests need the module `Import-ConfigData`. GitHub Actions runs the same tests on every push.
 
 To publish a version to the PowerShell Gallery:
@@ -146,3 +157,7 @@ To publish a version to the PowerShell Gallery:
 A plugin in `Plugins` has its own version and changelog. Its tag starts with its name: `poshspec.Sql-v1.0.0`. Publish the version of poshspec that it requires first.
 
 The [Publish workflow](.github/workflows/publish.yml) checks the version, runs all tests, and then publishes. It uses the API key in the repository secret `NUGETAPIKEY`.
+
+## Changelog and license
+
+See the [changelog](CHANGELOG.md) for the changes in each version. Licensed under the [MIT License](LICENSE).

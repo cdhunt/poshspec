@@ -51,7 +51,7 @@ if ($Module -notin $settings.Name) { throw "There is no module '$Module'. Choose
 $test = @{
     Path        = $folders | ForEach-Object { "$_/Tests" }
     # Docs.Tests.ps1 checks the links in the documentation
-    Include     = 'Plugins', 'docs', 'README.md', 'CHANGELOG.md', 'poshspecdemo.ps1', '.github'
+    Include     = 'Plugins', 'docs', 'README.md', 'LICENSE', 'CHANGELOG.md', 'poshspecdemo.ps1', '.github'
     Parallel    = 4
     Environment = @{ POSHSPEC_MANIFEST = '{Output}/poshspec/poshspec.psd1' }
 }
