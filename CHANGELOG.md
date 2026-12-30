@@ -1,5 +1,11 @@
 # ChangeLog
 
+## [Unreleased]
+
+### Added
+
+* A logo, which the PowerShell Gallery shows as the icon of the module.
+
 ## [3.3.0] - 2026-12-29
 
 ### Added
