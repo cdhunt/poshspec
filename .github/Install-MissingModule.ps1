@@ -13,7 +13,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$found = Get-Module $Name -ListAvailable | Where-Object { $_.Version -ge $Minimum -and $_.Version -lt $Below }
+# The cache has the modules of the user. The runners also have modules of their own, but those can be older.
+$found = Get-InstalledPSResource -Name $Name -Scope CurrentUser -ErrorAction Ignore | Where-Object { $_.Version -ge $Minimum -and $_.Version -lt $Below }
 if ($found) {
     Write-Host "$Name $($found[0].Version) is already installed"
     return
