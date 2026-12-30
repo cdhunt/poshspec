@@ -65,4 +65,5 @@ To find plugins of others, run `Find-PSResource -Tag poshspec-plugin`. To make y
 
 - [Create a plugin](create-a-plugin.md)
 - [Create a keyword](create-a-keyword.md)
+- [How poshspec works](how-poshspec-works.md): from a keyword to a Pester test
 - [Contributors](contributors.md)
