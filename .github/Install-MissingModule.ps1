@@ -20,4 +20,6 @@ if ($found) {
     return
 }
 Write-Host "Installing $Name"
-Install-PSResource -Name $Name -Version "[$Minimum,$Below)" -Repository PSGallery -TrustRepository -SkipDependencyCheck:$SkipDependencyCheck
+# With a range, Install-PSResource can choose an old version of a module that has many, so use one only if it was asked for
+$range = if ($PSBoundParameters.ContainsKey('Minimum') -or $PSBoundParameters.ContainsKey('Below')) { @{ Version = "[$Minimum,$Below)" } } else { @{} }
+Install-PSResource -Name $Name @range -Repository PSGallery -TrustRepository -SkipDependencyCheck:$SkipDependencyCheck
